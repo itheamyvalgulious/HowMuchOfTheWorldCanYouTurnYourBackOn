@@ -28,6 +28,7 @@ var level_index := -1
 var play_frame := 0.0
 var speed := 1.0           # 回放速度（实时）
 var paused := false
+var cinematic := false     # 击杀回放：不画调试判定、不显示回放 HUD
 
 var _player
 var _level
@@ -221,7 +222,8 @@ func step(dt: float) -> void:
 		return
 	_apply(i)
 	_read_events(i)
-	_draw_debug()
+	if not cinematic:
+		_draw_debug()
 	# 记录用的飞行物位置直接写回（找不到节点就跳过）
 	var o := i * stride
 	var p := o + 2 + ACTORS * (1 + NODES_PER_ACTOR * NODE_FLOATS)
@@ -340,6 +342,10 @@ func _apply(i: int) -> void:
 			p += 1 + NODES_PER_ACTOR * NODE_FLOATS
 			continue
 		p += 1 + NODES_PER_ACTOR * NODE_FLOATS
+
+
+func frames() -> int:
+	return head
 
 
 func progress() -> float:

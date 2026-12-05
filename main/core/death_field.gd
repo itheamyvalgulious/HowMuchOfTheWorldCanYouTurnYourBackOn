@@ -341,6 +341,7 @@ func enemy_died(enemy: Node, info := {}) -> Dictionary:
 	res["ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 	res["enemy"] = String(enemy.get("enemy_id"))
 	_report[String(enemy.get("enemy_id"))] = res
+	_finale_enemy = enemy
 	_arm_finale(e_center)
 	return res
 
@@ -1083,6 +1084,7 @@ func _exit_tree() -> void:
 	# 否则整局都会卡在慢动作 / 关卡永远不切。
 	if _finale > 0.0:
 		_finale = 0.0
+		_stop_replay()
 		Engine.time_scale = _finale_engine_ts
 		var params := _params()
 		if params != null:
@@ -1097,7 +1099,8 @@ func _exit_tree() -> void:
 ## 进入 clear、并没有击杀，所以只认「击杀后 FINALE_KILL_WINDOW 秒内 clear」。
 const FINALE_LEN := 4.2
 const FINALE_KILL_WINDOW := 1.5
-const FINALE_SLOW := 0.18          # 慢放段的世界时间倍率
+const FINALE_SLOW := 0.28          # 慢放段的世界时间倍率
+const FINALE_REPLAY_FRAMES := 66   # 回放击杀前约 1.1 秒（60fps 录制）
 ## 各关「打完了」的状态名不统一：多数用 clear，货舱 02 是 evacuate、黑市是
 ## egress、城市街道是 street_exit、楼顶是 roof_egress、回廊实验舱是 explore。
 ## 只有这些状态才算清场，配合「击杀后 1.5 秒内」的时间窗，避免多波关卡提前触发。
@@ -1123,6 +1126,10 @@ var _finale_dir := Vector3.FORWARD
 var _finale_side := Vector3.RIGHT
 var _params_node: Node
 var _finale_rig: Node = null
+var _finale_enemy: Node = null
+var _replay: Node = null
+var _replay_hidden: Array = []
+var _replay_debris: Array = []
 
 
 ## 参数服务（TurnXxxPService）由各关 services.gd 挂到 root，节点名随关卡不同，
@@ -1274,6 +1281,79 @@ void fragment() {
 	mat.set_shader_parameter("center", center)
 	_finale_rect.material = mat
 
+	_start_replay()
+
+
+## 击杀回放：复用关卡里常驻录制的 replay 缓冲，回到击杀前约 1.1 秒重播。
+## 敌人死亡时 DeathField 已把本体隐藏、换成碎块；这里临时反过来，播完再还原。
+func _start_replay() -> void:
+	if _finale_enemy == null or not is_instance_valid(_finale_enemy):
+		return
+	var main := _level.get_parent() if _level != null else null
+	var rp: Variant = main.get("replay") if main != null and main.get("replay") != null else null
+	if rp == null or not rp.has_method("frames"):
+		return
+	if int(rp.call("frames")) < 30:
+		return
+	if _frozen.has(_finale_enemy):
+		for pair in _frozen[_finale_enemy].get("hidden", []):
+			if is_instance_valid(pair[0]) and not bool(pair[0].visible):
+				_replay_hidden.append(pair[0])
+				pair[0].visible = true
+	for b in _live:
+		if is_instance_valid(b) and bool(b.visible):
+			_replay_debris.append(b)
+			b.visible = false
+	for b in _frozen_bodies:
+		if is_instance_valid(b) and bool(b.visible):
+			_replay_debris.append(b)
+			b.visible = false
+	rp.set("cinematic", true)
+	rp.call("start")
+	rp.set("play_frame", maxf(0.0, float(int(rp.get("head")) - FINALE_REPLAY_FRAMES)))
+	rp.set("speed", 1.0)
+	_replay = rp
+
+
+func _stop_replay() -> void:
+	if _replay != null and is_instance_valid(_replay):
+		_replay.call("stop")
+		_replay.set("cinematic", false)
+	_replay = null
+	for n in _replay_hidden:
+		if is_instance_valid(n):
+			n.visible = false
+	_replay_hidden.clear()
+	for b in _replay_debris:
+		if is_instance_valid(b):
+			b.visible = true
+	_replay_debris.clear()
+
+
+## 回放期间玩家和敌人都在沿录制轨迹运动，机位要跟着他们重新取景。
+func _update_replay_shots() -> void:
+	var pl: Variant = _level.get("player") if _level != null else null
+	if _finale_enemy == null or not is_instance_valid(_finale_enemy) \
+			or _finale_enemy.get("rig") == null \
+			or pl == null or pl.get("rig") == null:
+		return
+	var pp: Vector3 = (pl.get("rig") as Node3D).global_position + Vector3(0.0, 2.2, 0.0)
+	var ep: Vector3 = (_finale_enemy.get("rig") as Node3D).global_position + Vector3(0.0, 1.0, 0.0)
+	var flat := Vector3(ep.x - pp.x, 0.0, ep.z - pp.z)
+	if flat.length_squared() > 0.01:
+		_finale_dir = flat.normalized()
+	_finale_side = _finale_dir.cross(Vector3.UP).normalized()
+	if _finale_side.length_squared() < 0.01:
+		_finale_side = Vector3.RIGHT
+	_finale_look_a = pp + Vector3(0.0, -0.25, 0.0)
+	_finale_cam_a = _safe_finale_pos(_finale_look_a,
+		pp + _finale_dir * 4.2 + _finale_side * 3.0 + Vector3(0.0, 1.3, 0.0))
+	_finale_look_b = ep
+	_finale_cam_b = _safe_finale_pos(_finale_look_b,
+		ep + _finale_side * 4.0 - _finale_dir * 1.6 + Vector3(0.0, 1.2, 0.0))
+	_finale_arc = (_finale_cam_a + _finale_cam_b) * 0.5 \
+		+ Vector3(0.0, 1.1, 0.0) + _finale_side * 1.9
+
 
 ## 从注视点向目标机位打一条射线，撞墙就把机位收到墙前。
 func _safe_finale_pos(target: Vector3, want: Vector3) -> Vector3:
@@ -1301,6 +1381,8 @@ func _bezier(a: Vector3, b: Vector3, c: Vector3, t: float) -> Vector3:
 func _place_finale_cam(t: float) -> void:
 	if _finale_cam == null or not is_instance_valid(_finale_cam):
 		return
+	if _replay != null:
+		_update_replay_shots()
 	var k := smoothstep(0.26, 0.54, t)
 	var pos := _bezier(_finale_cam_a, _finale_arc, _finale_cam_b, k)
 	# 机位 A 轻微推近，机位 B 缓慢压向尸体
@@ -1343,6 +1425,10 @@ func _tick_finale(dt: float) -> void:
 			mat.set_shader_parameter("k", 1.0 - smoothstep(0.30, 0.55, t))
 			mat.set_shader_parameter("flash", 1.0 - smoothstep(0.0, 0.045, t))
 			mat.set_shader_parameter("blur", 1.0 - smoothstep(0.0, 0.10, t))
+	if _replay != null and not bool(_replay.get("active")):
+		_finale = 0.0
+		_end_finale()
+		return
 	if _finale <= 0.0:
 		_end_finale()
 
@@ -1364,6 +1450,7 @@ func _restore_finale_body() -> void:
 
 
 func _end_finale() -> void:
+	_stop_replay()
 	if _finale_cam != null and is_instance_valid(_finale_cam):
 		_finale_cam.queue_free()
 	_finale_cam = null

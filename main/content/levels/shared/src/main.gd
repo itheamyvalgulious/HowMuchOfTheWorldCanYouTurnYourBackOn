@@ -266,12 +266,13 @@ func _process(delta: float) -> void:
 		replay.step(dt)
 		cam.step(dt, level.arena)
 		_update_fp_mask()
-		var evs := ""
-		for ev in replay.cur_events:
-			evs += "  [%s]" % String(ev["k"])
-		hud.set_state("回放 %.0f%% · Del 退出 · 橙十字=刀身判定圆盘  青圈=敌人判定件  绿/红叉=命中/被格挡%s"
-			% [replay.progress() * 100.0, evs])
-		hud.set_first_person(false)
+		if not replay.cinematic:
+			var evs := ""
+			for ev in replay.cur_events:
+				evs += "  [%s]" % String(ev["k"])
+			hud.set_state("回放 %.0f%% · Del 退出 · 橙十字=刀身判定圆盘  青圈=敌人判定件  绿/红叉=命中/被格挡%s"
+				% [replay.progress() * 100.0, evs])
+			hud.set_first_person(false)
 		return
 
 	# ---------------- 模拟
