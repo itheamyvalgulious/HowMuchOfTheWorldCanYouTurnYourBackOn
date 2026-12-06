@@ -348,6 +348,29 @@ func frames() -> int:
 	return head
 
 
+## 回放帧里所有在场的飞行物：{slot, pos}
+func projectile_positions(frame: int) -> Array:
+	var out: Array = []
+	if frame < 0 or frame >= head:
+		return out
+	var base := frame * stride + 2 + ACTORS * (1 + NODES_PER_ACTOR * NODE_FLOATS) + EVENTS * 4
+	for k in PROJ:
+		if buf[base + k * 4] > 0.5:
+			out.append({"slot": k, "pos": Vector3(buf[base + k * 4 + 1],
+				buf[base + k * 4 + 2], buf[base + k * 4 + 3])})
+	return out
+
+
+## 指定槽位的飞行物位置；该帧不存在时返回 INF。
+func projectile_pos(frame: int, slot: int) -> Vector3:
+	if frame < 0 or frame >= head or slot < 0 or slot >= PROJ:
+		return Vector3(INF, INF, INF)
+	var base := frame * stride + 2 + ACTORS * (1 + NODES_PER_ACTOR * NODE_FLOATS) + EVENTS * 4
+	if buf[base + slot * 4] <= 0.5:
+		return Vector3(INF, INF, INF)
+	return Vector3(buf[base + slot * 4 + 1], buf[base + slot * 4 + 2], buf[base + slot * 4 + 3])
+
+
 func progress() -> float:
 	if head <= 0:
 		return 0.0
