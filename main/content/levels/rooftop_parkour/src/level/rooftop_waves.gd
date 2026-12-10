@@ -787,9 +787,11 @@ func _build_parking_slice(spec: Dictionary) -> void:
 			arr.append(e)
 			_groups["parking"] = arr
 		return
-	# 预暖切片：进关前全部预先生成并挂载在场景树内，但隐藏且不作用；玩家靠近进入 B 坪后再激活显示。
+	# 预暖切片：B 坪守卫保持可见但停 process（与原版一致，零突然刷出）；车流动态波次怪隐藏进池。
 	_remove_enemy(e)
 	var is_parking_unit := (kind != "wheel" and kind != "duelist")
+	var cur_ph := String(_level.get("phase")) if _level != null else "roof_a"
+	var show_parking_now := is_parking_unit and (cur_ph == "roof_a" or cur_ph == "parking")
 	if e.is_inside_tree():
 		if e.rig != null:
 			var t := DeathFracture.prepare(e, e.rig)
@@ -800,7 +802,7 @@ func _build_parking_slice(spec: Dictionary) -> void:
 		if e.has_method("hit_parts"):
 			e.hit_parts()
 		_warm_body_vision(e)
-	_set_unit_hidden(e, true)
+	_set_unit_hidden(e, not show_parking_now)
 	e.process_mode = Node.PROCESS_MODE_DISABLED
 	if is_parking_unit:
 		_prewarmed_parking.append(e)
@@ -816,7 +818,7 @@ func _warm_body_vision(e) -> void:
 func _prime_death_field(t: Dictionary, copies := 1) -> void:
 	if _level == null or not is_instance_valid(_level):
 		return
-	var df: Variant = _level.get_meta(&"death_field", null)
+	var df: Variant = _level.get_meta(&"death_field") if _level.has_meta(&"death_field") else null
 	if df != null and is_instance_valid(df) and df.has_method("prime_template"):
 		df.prime_template(t, copies)
 
@@ -2843,7 +2845,7 @@ func _reset_parking_wave_for_respawn() -> void:
 				_remove_enemy(e)
 				if e.has_method("respawn"):
 					e.respawn()
-				_set_unit_hidden(e, true)
+				_restore_unit_render_visible(e)
 				if e is Node:
 					(e as Node).process_mode = Node.PROCESS_MODE_DISABLED
 				if not _prewarmed_parking.has(e):
@@ -2858,7 +2860,7 @@ func _reset_parking_wave_for_respawn() -> void:
 		_remove_enemy(pu)
 		if pu.has_method("respawn"):
 			pu.respawn()
-		_set_unit_hidden(pu, true)
+		_restore_unit_render_visible(pu)
 		if pu is Node:
 			(pu as Node).process_mode = Node.PROCESS_MODE_DISABLED
 	if _level != null:
@@ -2895,7 +2897,7 @@ func _set_unit_hidden(u, hide_it: bool) -> void:
 
 
 func on_phase(p: String) -> void:
-	var show_prewarm := (p == "parking" and _parking_active)
+	var show_prewarm := (p == "roof_a" or p == "parking")
 	for pu in _prewarmed_parking:
 		if is_instance_valid(pu):
 			_set_unit_hidden(pu, not show_prewarm)

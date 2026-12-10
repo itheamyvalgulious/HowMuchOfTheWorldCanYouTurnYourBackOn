@@ -1,5 +1,4 @@
 extends "res://src/game/level.gd"
-const DeathFracture = preload("res://core/death_fracture.gd")
 
 const Street := preload("res://city_street/src/arena/street_arena.gd")
 const StreetAccess := preload("res://city_street/src/arena/street_access.gd")
@@ -102,23 +101,6 @@ func _finish_street_setup() -> void:
 		setup_random_monster_collision_test.call_deferred()
 
 
-func get_prespawned_enemies() -> Array:
-	var out: Array = []
-	for wave in _waiting_waves:
-		for unit in wave:
-			if unit != null and is_instance_valid(unit):
-				out.append(unit)
-	return out
-
-
-func _set_street_unit_hidden(unit: Node3D, hide_it: bool) -> void:
-	if unit == null or not is_instance_valid(unit):
-		return
-	if unit.has_method("set_dormant_hidden"):
-		unit.call("set_dormant_hidden", hide_it)
-	else:
-		unit.visible = not hide_it
-
 
 func _stage_enemy(enemy, at: Vector3, setup_yaw := 0.0) -> Node3D:
 	enemy.level = self
@@ -132,18 +114,6 @@ func _stage_enemy(enemy, at: Vector3, setup_yaw := 0.0) -> Node3D:
 		enemy.rig.rotation.y = setup_yaw
 	enemy.spawn_xf = enemy.global_transform
 	enemy.spawn_rig_xf = enemy.rig.transform
-	if enemy.rig != null:
-		var t_df: Dictionary = DeathFracture.prepare(enemy, enemy.rig)
-		var df: Variant = get_meta(&"death_field", null)
-		if df != null and is_instance_valid(df) and df.has_method("prime_template"):
-			df.prime_template(t_df, 2 if enemy is Sentry else 1)
-		if "_death_warmed" in enemy:
-			enemy.set("_death_warmed", true)
-	if enemy.has_method("hit_parts"):
-		enemy.hit_parts()
-	if enemy.has_method("mark_radius"):
-		enemy.mark_radius()
-	_set_street_unit_hidden(enemy, true)
 	total_enemies += 1
 	return enemy
 
@@ -201,7 +171,6 @@ func _activate_waves(dt: float, at: Vector3) -> void:
 	if at.x < trigger + 5.0 and _nearby_pressure(at * U) >= 2:
 		return
 	for unit: Node3D in _waiting_waves.pop_front():
-		_set_street_unit_hidden(unit, false)
 		unit.process_mode = Node.PROCESS_MODE_INHERIT
 		enemies.append(unit)
 		if unit is Sentry:

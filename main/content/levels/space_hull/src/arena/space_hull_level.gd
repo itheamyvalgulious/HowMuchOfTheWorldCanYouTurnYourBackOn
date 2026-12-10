@@ -388,7 +388,7 @@ func _prespawn_dormant_wave_unit(e: Node, copies := 1) -> Node:
 	var rig_v: Variant = e.get("rig")
 	if rig_v != null and is_instance_valid(rig_v):
 		var t_df: Dictionary = DeathFracture.prepare(e, rig_v)
-		var df: Variant = get_meta(&"death_field", null)
+		var df: Variant = get_meta(&"death_field") if has_meta(&"death_field") else null
 		if df != null and is_instance_valid(df) and df.has_method("prime_template"):
 			df.prime_template(t_df, copies)
 	if e.has_method("hit_parts"):
@@ -775,12 +775,12 @@ func step(dt: float, ctx: Dictionary) -> void:
 		if not _wave_activated[wi]:
 			continue
 		for e in _wave_units[wi]:
-			if is_instance_valid(e) and not ActorSep.is_live_enemy_dormant(e):
+			if is_instance_valid(e) and (not (e is Node) or (e as Node).process_mode != Node.PROCESS_MODE_DISABLED):
 				stepped_ids[e.get_instance_id()] = true
 				e.step(dt, ctx)
 				_clamp_enemy(e)
 	for e_extra in enemies:
-		if is_instance_valid(e_extra) and not stepped_ids.has(e_extra.get_instance_id()) and not ActorSep.is_live_enemy_dormant(e_extra):
+		if is_instance_valid(e_extra) and not stepped_ids.has(e_extra.get_instance_id()) and (not (e_extra is Node) or (e_extra as Node).process_mode != Node.PROCESS_MODE_DISABLED):
 			e_extra.step(dt, ctx)
 			_clamp_enemy(e_extra)
 	ActorSep.resolve_live_enemies_3d(enemies, Callable(self, "_clamp_enemy"))

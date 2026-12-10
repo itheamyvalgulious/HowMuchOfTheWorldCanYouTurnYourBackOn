@@ -292,7 +292,7 @@ func step(dt: float, ctx: Dictionary) -> void:
 			_lab_lift / SceneArena.LAB_GATE_STROKE, self)
 	if state in ["fight", "clear"]:
 		for enemy in enemies:
-			if is_instance_valid(enemy) and not ActorSep.is_live_enemy_dormant(enemy):
+			if is_instance_valid(enemy) and (not (enemy is Node) or (enemy as Node).process_mode != Node.PROCESS_MODE_DISABLED):
 				enemy.step(dt, ctx)
 		separate_enemies()
 		if not _monster_audit.is_empty():

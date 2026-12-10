@@ -54,46 +54,11 @@ func start_level_async(loading: Node = null) -> void:
 	_post_start_level()
 
 
-func _clear_enemies() -> void:
+func _post_start_level() -> void:
 	for actor in _exit_cast:
 		if is_instance_valid(actor):
 			actor.queue_free()
 	_exit_cast.clear()
-	super._clear_enemies()
-
-
-func _prespawn_exit_sentinels() -> void:
-	if not _exit_cast.is_empty():
-		return
-	for at: Vector3 in StreetAccess.FIRST_WAVE:
-		var actor := Sentinel.new()
-		actor.level = self
-		actor.position = arena.street_origin + at * Market.U
-		actor.process_mode = Node.PROCESS_MODE_DISABLED
-		add_child(actor)
-		actor.rig.rotation.y = StreetAccess.opening_sentinel_yaw(at)
-		actor.rig.play_anim("idle")
-		actor.rig._process(0.0)
-		if actor.has_method("hit_parts"):
-			actor.hit_parts()
-		if actor.has_method("mark_radius"):
-			actor.mark_radius()
-		actor.hide()
-		_exit_cast.append(actor)
-
-
-func _post_start_level() -> void:
-	_prespawn_exit_sentinels()
-	for i in _exit_cast.size():
-		var actor := _exit_cast[i]
-		if is_instance_valid(actor) and i < StreetAccess.FIRST_WAVE.size():
-			var at: Vector3 = StreetAccess.FIRST_WAVE[i]
-			actor.position = arena.street_origin + at * Market.U
-			actor.rig.rotation.y = StreetAccess.opening_sentinel_yaw(at)
-			actor.rig.play_anim("idle")
-			actor.rig._process(0.0)
-			actor.process_mode = Node.PROCESS_MODE_DISABLED
-			actor.hide()
 	get_parent().get("hud").show()
 	arena["camera_geometry"] = geometry
 	player.rig.follow_platform_height = false
@@ -220,7 +185,6 @@ func _spawn_enemies() -> void:
 	var phantom := Phantom.new()
 	add_child(phantom)
 	_register_enemy(phantom, arena["anchors"][0])
-	_prespawn_exit_sentinels()
 
 
 func _spawn_enemies_async(_loading: Node = null) -> void:
@@ -237,9 +201,6 @@ func _spawn_enemies_async(_loading: Node = null) -> void:
 	_register_enemy(phantom, arena["anchors"][0])
 	if tree != null:
 		await tree.process_frame
-	_prespawn_exit_sentinels()
-	if tree != null:
-		await tree.process_frame
 
 
 func _register_enemy(enemy, at: Vector3) -> void:
@@ -247,10 +208,6 @@ func _register_enemy(enemy, at: Vector3) -> void:
 	enemy.position = at
 	enemy.spawn_xf = enemy.global_transform
 	enemy.spawn_rig_xf = enemy.rig.transform
-	if enemy.has_method("hit_parts"):
-		enemy.hit_parts()
-	if enemy.has_method("mark_radius"):
-		enemy.mark_radius()
 	enemies.append(enemy)
 
 
@@ -400,15 +357,14 @@ func street_arrival_position() -> Vector3:
 
 
 func _stage_street_sentinels() -> void:
-	_prespawn_exit_sentinels()
-	for i in _exit_cast.size():
-		var actor := _exit_cast[i]
-		if is_instance_valid(actor):
-			if i < StreetAccess.FIRST_WAVE.size():
-				var at: Vector3 = StreetAccess.FIRST_WAVE[i]
-				actor.position = arena.street_origin + at * Market.U
-				actor.rig.rotation.y = StreetAccess.opening_sentinel_yaw(at)
-			actor.show()
+	for at: Vector3 in StreetAccess.FIRST_WAVE:
+		var actor := Sentinel.new()
+		actor.position = arena.street_origin + at * Market.U
+		add_child(actor)
+		actor.rig.rotation.y = StreetAccess.opening_sentinel_yaw(at)
+		actor.rig.play_anim("idle")
+		actor.rig._process(0.0)
+		_exit_cast.append(actor)
 
 
 func _begin_exit_reveal() -> void:

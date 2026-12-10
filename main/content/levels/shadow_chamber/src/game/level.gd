@@ -413,7 +413,7 @@ func step(dt: float, ctx: Dictionary) -> void:
 	state_t += dt
 	# 敌人
 	for e in enemies:
-		if is_instance_valid(e) and not ActorSep.is_live_enemy_dormant(e):
+		if is_instance_valid(e) and (not (e is Node) or (e as Node).process_mode != Node.PROCESS_MODE_DISABLED):
 			e.step(dt, ctx)
 			_clamp_enemy(e)
 	ActorSep.resolve_live_enemies_xz(enemies, Callable(self, "_clamp_enemy"))
