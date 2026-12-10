@@ -91,7 +91,9 @@ REQUIRED_PCK_PATHS = (
 )
 REQUIRED_PCK_ALTERNATIVES = (
     ("ui/menu/menu.tscn", "ui/menu/menu.tscn.remap"),
+    ("assets/icon.png", "assets/icon.png.import"),
 )
+WINDOWS_ICON_SIZES = (16, 32, 48, 64, 128, 256)
 REQUIRED_SCRIPT_BASES = (
     "ui/menu/menu",
     "ui/menu/intro_splash",
@@ -278,6 +280,50 @@ def _assert_no_content_refs() -> None:
         )
 
 
+def ensure_windows_icon() -> None:
+    """Auto-sync main/assets/icon.ico from main/assets/icon.png using premultiplied-alpha LANCZOS."""
+    png_path = MAIN / "assets" / "icon.png"
+    ico_path = MAIN / "assets" / "icon.ico"
+    if not png_path.is_file():
+        return
+    if ico_path.is_file() and ico_path.stat().st_mtime >= png_path.stat().st_mtime:
+        return
+    try:
+        from PIL import Image
+    except ImportError as exc:
+        if ico_path.is_file():
+            print(f"[package] Note: Pillow not installed; reusing existing {ico_path.relative_to(MAIN)}.")
+            return
+        raise RuntimeError(
+            f"Missing {ico_path} and Pillow is unavailable to generate it from {png_path}."
+        ) from exc
+
+    im = Image.open(png_path).convert("RGBA")
+    pre = im.convert("RGBa")
+    png_blobs: list[tuple[int, bytes]] = []
+    for sz in WINDOWS_ICON_SIZES:
+        resized = pre.resize((sz, sz), Image.Resampling.LANCZOS).convert("RGBA")
+        buf = io.BytesIO()
+        resized.save(buf, format="PNG", optimize=True)
+        png_blobs.append((sz, buf.getvalue()))
+
+    header = struct.pack("<HHH", 0, 1, len(png_blobs))
+    offset = 6 + 16 * len(png_blobs)
+    entries = bytearray()
+    payload = bytearray()
+    for sz, blob in png_blobs:
+        dim = 0 if sz >= 256 else sz
+        entries.extend(struct.pack("<BBBBHHII", dim, dim, 0, 0, 1, 32, len(blob), offset))
+        payload.extend(blob)
+        offset += len(blob)
+
+    ico_path.write_bytes(header + bytes(entries) + bytes(payload))
+    print(
+        f"[package] Synced {ico_path.relative_to(MAIN)} ({len(png_blobs)} sizes: "
+        f"{','.join(str(s) for s in WINDOWS_ICON_SIZES)}) from {png_path.relative_to(MAIN)}."
+    )
+
+
 def _assert_windows_d3d12_configured() -> None:
     proj_text = (MAIN / "project.godot").read_text(encoding="utf-8", errors="replace")
     if 'rendering_device/driver.windows="d3d12"' not in proj_text:
@@ -363,6 +409,9 @@ def verify_package(platform: str, artifact: Path) -> tuple[int, int]:
                 raise RuntimeError(f"macOS archive missing Contents/MacOS binary: {artifact}")
             if not any(n.endswith("/Contents/Info.plist") for n in names):
                 raise RuntimeError(f"macOS archive missing Contents/Info.plist: {artifact}")
+            icns_members = [n for n in names if n.endswith("/Contents/Resources/icon.icns")]
+            if not icns_members or zf.getinfo(icns_members[0]).file_size == 0:
+                raise RuntimeError(f"macOS archive missing or empty Contents/Resources/icon.icns: {artifact}")
             pck_members = [n for n in names if n.endswith(".pck") and "/Contents/Resources/" in n]
             if not pck_members:
                 raise RuntimeError(f"macOS archive missing Contents/Resources/*.pck: {artifact}")
@@ -441,6 +490,7 @@ def package(
         print("[package] Step 1/5: Preparing unified runtime scripts & assets...")
         prepare_runtime()
         _assert_no_content_refs()
+        ensure_windows_icon()
 
         print("[package] Step 2/5: Importing resources & refreshing class cache...")
         _run_step([*base, "--editor", "--import"], env, "Godot resource import", check_import_errors=True)

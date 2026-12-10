@@ -3,6 +3,8 @@ config_version=5
 
 [application]
 config/name="How Much of the World Can You Turn Your Back On"
+config/icon="res://assets/icon.png"
+config/windows_native_icon="res://assets/icon.ico"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Godot/app_userdata/TURN"
 config/custom_user_dir_name.linux="godot/app_userdata/TURN"
