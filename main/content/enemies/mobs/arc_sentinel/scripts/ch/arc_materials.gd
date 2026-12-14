@@ -75,71 +75,67 @@ static func _metal_mat(k: String, albedo: Color, metallic: float, rough: float,
 
 
 static func hull() -> Material:
-	return _metal_mat("hull", Color(0.014, 0.014, 0.017), 1.0, 0.46,
-		Color(0.16, 0.17, 0.19), 0.22, 0.12, 0.22, 0.025, 0.030)
+	return _metal_mat("hull", Color("363e48"), 0.35, 0.58,
+		Color("c2cbd6"), 0.48, 0.24, 0.20, 0.03, 0.02)
 
 
 static func hull_soft() -> Material:
-	return _metal_mat("hull_soft", Color(0.018, 0.018, 0.022), 1.0, 0.48,
-		Color(0.10, 0.11, 0.12), 0.16, 0.10, 0.18, 0.02, 0.02)
+	return _metal_mat("hull_soft", Color("262d36"), 0.42, 0.56,
+		Color("a6b1be"), 0.42, 0.22, 0.18, 0.025, 0.02)
 
 
 static func steel() -> Material:
-	return _metal_mat("steel", Color(0.060, 0.060, 0.067), 1.0, 0.36,
-		Color(0.26, 0.27, 0.30), 0.35, 0.20, 0.14, 0.012, 0.012)
+	return _metal_mat("steel", Color("66717e"), 0.86, 0.28,
+		Color("d4dce6"), 0.42, 0.34, 0.16, 0.015, 0.012)
 
 
 static func steel_dark() -> Material:
-	return _metal_mat("steel_dark", Color(0.055, 0.055, 0.062), 1.0, 0.36,
-		Color(0.30, 0.31, 0.34), 0.45, 0.42, 0.36, 0.04, 0.03)
+	return _metal_mat("steel_dark", Color("1b2027"), 0.78, 0.38,
+		Color("808b98"), 0.42, 0.34, 0.22, 0.02, 0.02)
 
 
 static func tread() -> Material:
-	# belt shoes: black anodised steel.  A *broad* specular wash on these large
-	# flat up-facing pads reads as light concrete, so the roughness is kept low
-	# (sharp glints instead of a wash).
-	return _metal_mat("tread", Color(0.040, 0.040, 0.044), 1.0, 0.30,
-		Color(0.34, 0.35, 0.38), 0.55, 0.45, 0.45, 0.03, 0.03)
+	return _metal_mat("tread", Color("101318"), 0.02, 0.92,
+		Color("bac4d0"), 0.54, 0.20, 0.30, 0.02, 0.02)
 
 
 static func belt() -> StandardMaterial3D:
 	if _c.has("belt"):
 		return _c["belt"]
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.012, 0.012, 0.014)
-	m.metallic = 0.20
-	m.metallic_specular = 0.10
-	m.roughness = 0.90
+	m.albedo_color = Color("0c0f13")
+	m.metallic = 0.02
+	m.metallic_specular = 0.14
+	m.roughness = 0.93
 	m.resource_name = "belt"
 	return _keep("belt", m)
 
 
 static func mat_black() -> StandardMaterial3D:
-	# large flat up-facing deck plates: coated black, no grazing metal wash
 	if _c.has("mat_black"):
 		return _c["mat_black"]
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.010, 0.010, 0.011)
-	m.metallic = 0.10
-	m.metallic_specular = 0.0
-	m.roughness = 0.88
+	m.albedo_color = Color("181c22")
+	m.metallic = 0.58
+	m.metallic_specular = 0.40
+	m.roughness = 0.52
 	m.resource_name = "mat_black"
 	return _keep("mat_black", m)
 
 
 static func orange_panel() -> Material:
-	return _metal_mat("orange_panel", Color(0.330, 0.026, 0.006), 0.88, 0.34,
-		Color(0.95, 0.24, 0.045), 0.55, 0.25, 0.35, 0.07, 0.05)
+	return _metal_mat("orange_panel", Color("525c68"), 0.26, 0.56,
+		Color("9ea8b4"), 0.34, 0.18, 0.14, 0.025, 0.015)
 
 
 static func orange_deep() -> Material:
-	return _metal_mat("orange_deep", Color(0.160, 0.014, 0.004), 0.90, 0.40,
-		Color(0.55, 0.10, 0.02), 0.45, 0.22, 0.30, 0.05, 0.04)
+	return _metal_mat("orange_deep", Color("9e6e3c"), 0.86, 0.26,
+		Color("d8ab78"), 0.30, 0.32, 0.18, 0.012, 0.02)
 
 
 static func orange_metal() -> Material:
-	return _metal_mat("orange_metal", Color(0.400, 0.060, 0.010), 0.92, 0.28,
-		Color(1.0, 0.40, 0.08), 0.4, 0.5, 0.2, 0.04, 0.02)
+	return _metal_mat("orange_metal", Color(0.42, 0.21, 0.078), 0.92, 0.25,
+		Color(0.78, 0.54, 0.30), 0.32, 0.38, 0.16, 0.012, 0.02)
 
 
 static func tire() -> StandardMaterial3D:
@@ -157,7 +153,7 @@ static func joint() -> StandardMaterial3D:
 	if _c.has("joint"):
 		return _c["joint"]
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.010, 0.010, 0.012)
+	m.albedo_color = Color("22262d")
 	m.metallic = 0.35
 	m.roughness = 0.72
 	m.resource_name = "joint"
@@ -165,7 +161,7 @@ static func joint() -> StandardMaterial3D:
 
 
 static func signal_orange() -> StandardMaterial3D:
-	return emissive(ORANGE, 5.2)
+	return emissive(Color(0.17, 0.83, 0.75), 0.42)
 
 
 static func emissive(col: Color, energy: float) -> StandardMaterial3D:

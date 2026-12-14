@@ -80,13 +80,10 @@ static func build(wrist: Node3D, gripping: bool, materials: Dictionary) -> Array
 			var radius := (0.0150 if not thumb else 0.017) * (1.0 - link * 0.16)
 			var joint := MeshKit.pivot(parent, anchor, "%s%d" % [DIGITS[i], link + 1])
 			joint.basis = root_basis if link == 0 else Basis.IDENTITY
-			Parts.axle(joint, Vector3.ZERO, radius * 0.95, radius * 2.06, materials["frame"])
-			MeshKit.add(joint, Shell.loft([
-				[-size + 0.004, radius * 0.69, radius * 0.65, 0, 0],
-				[-size * 0.75, radius * 0.98, radius * 0.82, 0.0, -0.002],
-				[-size * 0.29, radius, radius * 0.89, 0.0, -0.002],
-				[-0.004, radius * 0.81, radius * 0.72, 0, 0],
-			]), materials["ceramic"] if link == 0 else materials["steel"])
+			Parts.axle(joint, Vector3.ZERO, radius * 1.05, radius * 2.25, materials["frame"])
+			Parts.axle(joint, Vector3.ZERO, radius * 0.52, radius * 2.42, materials["warm"])
+			MeshKit.add(joint, MeshKit.slab(radius * 1.88, radius * 1.68, size * 0.86, 0.004),
+				materials["coat"] if link == 0 else materials["steel"], Vector3(0, -size * 0.50, 0))
 			joints.append(joint)
 			bases.append(joint.basis)
 			parent = joint

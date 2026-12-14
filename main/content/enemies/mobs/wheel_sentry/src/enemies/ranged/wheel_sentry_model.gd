@@ -9,6 +9,7 @@ const Casing = preload("res://src/geometry/armor_panel.gd")
 const Shell = preload("res://src/geometry/loft_shell.gd")
 const OpticMesh = preload("res://content/enemies/bosses/leviathan/scripts/kit/mesh_kit.gd")
 const MaxwellEye = preload("res://content/enemies/bosses/leviathan/materials/maxwell_eye.tres")
+const AETHEL_SHADER = preload("res://gfx/aethel_pbr.gdshader")
 const WHEEL_RADIUS := 1.32
 const AXLE_HEIGHT := WHEEL_RADIUS
 const UPPER_LINK := 1.00
@@ -35,13 +36,29 @@ var _rear_covers: Array[Node3D] = []
 var _side_trim: Array[Node3D] = []
 var _optic_bezel: Node3D
 var _turret_column: Node3D
-var _armor: StandardMaterial3D
-var _edge: StandardMaterial3D
-var _inset: StandardMaterial3D
-var _accent: StandardMaterial3D
+var _armor: Material
+var _edge: Material
+var _inset: Material
+var _accent: Material
+var _ceramic: Material
+var _chrome: Material
+var _rubber_tread: Material
 var _purple: StandardMaterial3D
 var _cyan: StandardMaterial3D
 var _red_eye: ShaderMaterial
+
+static func _make_aethel(nm: String, coat: Color, edge_c: Color, met: float, rough: float, mode: float, wear := 0.28) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.resource_name = nm
+	m.shader = AETHEL_SHADER
+	m.set_shader_parameter("coating", coat)
+	m.set_shader_parameter("edge_tint", edge_c)
+	m.set_shader_parameter("grime_tint", Color(0.08, 0.09, 0.11, 1.0))
+	m.set_shader_parameter("metalness", met)
+	m.set_shader_parameter("finish_roughness", rough)
+	m.set_shader_parameter("surface_mode", mode)
+	m.set_shader_parameter("edge_wear", wear)
+	return m
 
 
 func _ready() -> void:
@@ -51,19 +68,18 @@ func _ready() -> void:
 	if bool(_cooked_ws.get("__ok__", false)):
 		set_deployment(0.0)
 		return
-	_armor = Materials.armor().duplicate()
-	_armor.albedo_color = Color("77808a")
-	_edge = Materials.armor_edge().duplicate()
-	_edge.albedo_color = Color("aeb8bb")
-	_inset = Materials.armor_shadow().duplicate()
-	_inset.albedo_color = Color("3c454f")
-	_accent = Materials.paint().duplicate()
-	_accent.albedo_color = Color("482b65")
-	# 发光材质会被 set_defeat_power 运行时调暗 —— Materials.emissive 是
-	# 静态缓存共享的，直接拿来用会「一台死全场暗」。每台 duplicate 成实例私有。
-	_purple = (Materials.emissive(Color("9759f3"), 3.2) as StandardMaterial3D).duplicate()
-	_cyan = (Materials.emissive(Color("6adafb"), 2.1) as StandardMaterial3D).duplicate()
+	_armor = _make_aethel("ws_titanium_slate", Color("363e48"), Color("c2cbd6"), 0.34, 0.58, 0.0, 0.48)
+	_ceramic = _make_aethel("ws_ceramic_ash", Color("545e6b"), Color("9ea8b4"), 0.24, 0.56, 0.0, 0.34)
+	_edge = _make_aethel("ws_cnc_steel", Color("646e7b"), Color("d2dae4"), 0.86, 0.28, 1.0, 0.40)
+	_inset = _make_aethel("ws_gunmetal", Color("1b2027"), Color("7e8996"), 0.78, 0.40, 1.0, 0.38)
+	_accent = _make_aethel("ws_bronze", Color("9e6e3c"), Color("d8ab78"), 0.86, 0.26, 1.0, 0.28)
+	_chrome = _make_aethel("ws_chrome", Color("dce4ec"), Color("f5f9fd"), 0.98, 0.07, 3.0, 0.16)
+	_rubber_tread = _make_aethel("ws_vulcanized_rubber", Color("0e1115"), Color("262c34"), 0.02, 0.93, 2.0, 0.10)
+	_purple = (Materials.emissive(Color("2dd4bf"), 0.22) as StandardMaterial3D).duplicate()
+	_cyan = (Materials.emissive(Color("38bdf8"), 0.26) as StandardMaterial3D).duplicate()
 	_red_eye = MaxwellEye.duplicate() as ShaderMaterial
+	_red_eye.set_shader_parameter("intensity", 2.45)
+	_red_eye.set_shader_parameter("alert", 0.28)
 	_build_wheel()
 	_build_suspension()
 	_build_turret()
@@ -80,19 +96,18 @@ func set_deployment(amount: float) -> void:
 	var opening := smoothstep(0.27, 0.94, pose)
 	for shutter in _shutters:
 		var side: float = shutter.get_meta(&"side")
-		shutter.position.x = side * (0.11 + 0.17 * opening)
+		shutter.position.x = side * (0.255 + 0.125 * opening)
 		shutter.rotation.y = side * opening * 0.23
 	for support in _supports:
 		_place_support(support, smoothstep(0.0, 0.78, pose))
 	_set_gun_elevation(turret.rotation.x)
-	_charge.visible = opening > 0.55
-	_charge.scale = Vector3.ONE * lerpf(0.48, 1.0, opening)
-	_launch_light.light_energy = opening * 0.72
-	_launch_light.light_color = Color("b17efa")
+	_charge.visible = false
+	_launch_light.light_energy = 0.0
+	_launch_light.light_color = Color("38bdf8")
 
 
 func gun_height(pitch: float) -> float:
-	return 2.88 - 0.14 * deployment + absf(sin(pitch)) * 0.60
+	return 3.04 - 0.12 * deployment + absf(sin(pitch)) * 0.60
 
 
 func set_aim(yaw: float, pitch: float) -> void:
@@ -108,7 +123,7 @@ func _set_gun_elevation(pitch: float) -> void:
 func set_attack_charge(power: float, heavy: bool) -> void:
 	_charge.visible = power > 0.0 and not heavy
 	_charge.scale = Vector3.ONE * lerpf(0.38, 1.0, power)
-	_launch_light.light_color = Color("ff7137") if heavy else Color("b17efa")
+	_launch_light.light_color = Color("ff5518") if heavy else Color("38bdf8")
 	_launch_light.light_energy = power * (2.2 if heavy else 0.72)
 
 
@@ -209,8 +224,8 @@ func armor_to_release(part: String, point: Vector3) -> Array[Node3D]:
 func set_defeat_power(time: float) -> void:
 	var head_power := 1.0 - smoothstep(0.018, 0.16, time)
 	var wheel_power := 1.0 - smoothstep(0.30, 0.62, time)
-	_purple.emission_energy_multiplier = 3.2 * head_power
-	_cyan.emission_energy_multiplier = 2.1 * head_power
+	_purple.emission_energy_multiplier = 0.58 * head_power
+	_cyan.emission_energy_multiplier = 0.65 * head_power
 	_red_eye.set_shader_parameter("intensity", float(MaxwellEye.get_shader_parameter("intensity")) * head_power)
 	_red_eye.set_shader_parameter("alert", float(MaxwellEye.get_shader_parameter("alert")) * head_power)
 	for lamp: StandardMaterial3D in _wheel_lamps:
@@ -233,27 +248,30 @@ func _build_wheel() -> void:
 
 func _build_airless_tire() -> void:
 	var tire := MeshKit.pivot(wheel, Vector3.ZERO, "AirlessTire")
-	var shoulder := Materials.frame_light().duplicate() as StandardMaterial3D
-	shoulder.albedo_color = Color("4b5266")
-	shoulder.metallic = 0.56
-	shoulder.roughness = 0.42
+	var shoulder: Material = _inset
 	# The open lattice carries the drive surface and its optical channels.
+	# Continuous thick molded carbon-black rubber tire carcass + full sidewalls + 24-bolt Beadlock retaining flange!
 	var shear_band: Array[Vector2] = [
-		Vector2(-0.365, 1.227), Vector2(-0.411, 1.243), Vector2(-0.341, 1.254),
-		Vector2(-0.278, 1.255), Vector2(-0.104, 1.266), Vector2(0.104, 1.266),
-		Vector2(0.278, 1.255), Vector2(0.341, 1.254), Vector2(0.411, 1.243),
-		Vector2(0.365, 1.227), Vector2(-0.365, 1.227),
+		Vector2(-0.415, 1.035), Vector2(-0.448, 1.125), Vector2(-0.442, 1.245),
+		Vector2(-0.365, 1.282), Vector2(-0.120, 1.292), Vector2(0.120, 1.292),
+		Vector2(0.365, 1.282), Vector2(0.442, 1.245), Vector2(0.448, 1.125),
+		Vector2(0.415, 1.035), Vector2(-0.415, 1.035),
 	]
-	MeshKit.add(tire, _wheel_shell(shear_band, 96), Materials.frame())
+	MeshKit.add(tire, _wheel_shell(shear_band, 96), _rubber_tread)
+	for bd_s: float in [-1.0, 1.0]:
+		_ring(tire, Vector3.RIGHT * (bd_s * 0.432), 0.995, 1.058, _edge, Vector3(0, 0, 90))
+		for bl_i in 24:
+			var bla := TAU * float(bl_i) / 24.0
+			_disk(tire, Vector3.RIGHT * (bd_s * 0.448) + _radial(bla, 1.026), 0.016, 0.024, _inset, Vector3(0, 0, 90), 6)
 	const CELL_COUNT := 20
 	var pitch := TAU / CELL_COUNT
-	var cell_guide := Materials.emissive(Color("6f62fd"), 1.75)
+	var cell_guide: Material = _accent
 	for side: float in [-1.0, 1.0]:
 		_build_tire_web(tire, side, CELL_COUNT, shoulder)
 		var bead := Vector3.RIGHT * side
 		_ring(tire, bead * 0.416, 1.064, 1.091, _inset, Vector3(0, 0, 90))
 		_ring(tire, bead * 0.389, 1.256, 1.279, shoulder, Vector3(0, 0, 90))
-		_ring(tire, bead * 0.225, 1.125, 1.174, Materials.frame(), Vector3(0, 0, 90))
+		_ring(tire, bead * 0.225, 1.125, 1.174, _inset, Vector3(0, 0, 90))
 		for i in CELL_COUNT:
 			var angle := pitch * i
 			if i % 5 != 4:
@@ -306,22 +324,13 @@ func _tire_web_point(section: Vector2, side: float, angle: float, pitch: float, 
 
 
 func _build_drive_surface(tire: Node3D, shoulder: Material) -> void:
-	var ceramic := Materials.frame_light().duplicate() as StandardMaterial3D
-	ceramic.albedo_color = Color("29344a")
-	ceramic.metallic = 0.38
-	ceramic.roughness = 0.46
-	var outer_plate := ceramic.duplicate() as StandardMaterial3D
-	outer_plate.albedo_color = Color("3b4055")
-	var panel_insert := ceramic.duplicate() as StandardMaterial3D
-	panel_insert.albedo_color = Color("151e31")
-	panel_insert.roughness = 0.35
-	var center_light := (Materials.emissive(Color("68d5fa"), 2.5) as StandardMaterial3D).duplicate()
-	var outer_light := (Materials.emissive(Color("9b5aff"), 2.65) as StandardMaterial3D).duplicate()
-	_wheel_lamps[center_light] = center_light.emission_energy_multiplier
-	_wheel_lamps[outer_light] = outer_light.emission_energy_multiplier
-	_build_drive_channel(tire, 0.0, 1.273, 0.025, center_light)
+	var ceramic: Material = _rubber_tread
+	var outer_plate: Material = _rubber_tread
+	var panel_insert: Material = _rubber_tread
+	# Deep non-emissive vulcanized rubber drainage sipes (ZERO glowing cyan RGB tire tread!)
+	_build_drive_channel(tire, 0.0, 1.268, 0.028, _rubber_tread)
 	for side: float in [-1.0, 1.0]:
-		_build_drive_channel(tire, side * 0.276, 1.265, 0.036, outer_light)
+		_build_drive_channel(tire, side * 0.276, 1.260, 0.036, _rubber_tread)
 
 	# The two strips of contact plates curve around the ring and leave the light channels recessed.
 	var contact := PackedVector3Array([
@@ -338,9 +347,8 @@ func _build_drive_surface(tire: Node3D, shoulder: Material) -> void:
 	const PLATE_COUNT := 18
 	var pitch := TAU / PLATE_COUNT
 	var seat_radius := WHEEL_RADIUS - 0.025
-	var ceramic_tab := MeshKit.slab(0.068, 0.053, 0.008, 0.003)
-	var tab_light := (Materials.emissive(Color("a586ed"), 1.8) as StandardMaterial3D).duplicate()
-	_wheel_lamps[tab_light] = tab_light.emission_energy_multiplier
+	var ceramic_tab := MeshKit.slab(0.185, 0.072, 0.028, 0.006)
+	var tab_light: Material = _rubber_tread
 	for i in PLATE_COUNT:
 		var angle := pitch * i
 		for side: float in [-1.0, 1.0]:
@@ -350,12 +358,10 @@ func _build_drive_surface(tire: Node3D, shoulder: Material) -> void:
 			_drive_plates.append(sector)
 			sector.rotation.x = offset
 			Casing.panel(sector, _curved_drive_plate(contact, side, seat_radius), Vector3.UP,
-				0.044, ceramic, shoulder, panel_insert, 0.47)
+				0.056, _rubber_tread, _rubber_tread)
 			Casing.panel(sector, _curved_drive_plate(shoulder_plate, side, seat_radius), Vector3.UP,
-				0.045, outer_plate, _inset)
-			if i % 3 == 0:
-				MeshKit.add(sector, ceramic_tab, tab_light, Vector3(side * 0.218, 0.016, 0.075),
-					Vector3(0.5, side * 19.0, 0))
+				0.052, _rubber_tread, _rubber_tread)
+			MeshKit.add(sector, ceramic_tab, tab_light, Vector3(side * 0.165, 0.022, 0.025), Vector3(0.0, side * 26.0, 0))
 
 
 func _curved_drive_plate(outline: PackedVector3Array, side: float, radius: float) -> PackedVector3Array:
@@ -371,7 +377,7 @@ func _build_drive_channel(tire: Node3D, axial: float, radius: float, width: floa
 		Vector2(axial - width * 0.96, radius - 0.013), Vector2(axial - width * 0.82, radius),
 		Vector2(axial + width * 0.82, radius), Vector2(axial + width * 0.96, radius - 0.013),
 	]
-	MeshKit.add(tire, _wheel_shell(base, 96), Materials.frame())
+	MeshKit.add(tire, _wheel_shell(base, 96), _inset)
 	var glass: Array[Vector2] = [
 		Vector2(axial - width * 0.53, radius + 0.001), Vector2(axial - width * 0.42, radius + 0.005),
 		Vector2(axial + width * 0.42, radius + 0.005), Vector2(axial + width * 0.53, radius + 0.001),
@@ -382,15 +388,15 @@ func _build_drive_channel(tire: Node3D, axial: float, radius: float, width: floa
 func _build_wheel_face(side: float) -> void:
 	var axle := Vector3(0, 0, 90)
 	var outward := Vector3.RIGHT * side
-	var driver := (Materials.emissive(Color("7250fc"), 1.9) as StandardMaterial3D).duplicate()
-	var status := (Materials.emissive(Color("f59352"), 1.15) as StandardMaterial3D).duplicate()
-	_wheel_lamps[driver] = driver.emission_energy_multiplier
-	_wheel_lamps[status] = status.emission_energy_multiplier
-	var alloy := Materials.frame_light().duplicate() as StandardMaterial3D
-	alloy.albedo_color = Color("47576d")
-	alloy.metallic = 0.72
-	alloy.roughness = 0.38
-	_disk(wheel, outward * 0.259, 0.839, 0.106, Materials.frame(), axle, 48)
+	var driver: Material = _edge
+	var status: Material = _accent
+	# Cross-drilled ventilated steel brake rotor disc inside wheel hub
+	_ring(wheel, outward * 0.468, 0.42, 0.64, _edge, axle)
+	for br_i in 12:
+		var bra := TAU * float(br_i) / 12.0
+		_disk(wheel, outward * 0.474 + _radial(bra, 0.53), 0.018, 0.02, _inset, axle, 8)
+	var alloy: Material = _armor
+	_disk(wheel, outward * 0.259, 0.839, 0.106, _inset, axle, 48)
 	_ring(wheel, outward * 0.306, 0.768, 0.813, _inset, axle)
 	var rim_profile: Array[Vector2] = [
 		Vector2(-0.043, 0.843), Vector2(-0.046, 0.865), Vector2(-0.046, 1.014),
@@ -416,8 +422,8 @@ func _build_wheel_face(side: float) -> void:
 		var angle := TAU * float(i) / 6.0
 		var sector := MeshKit.pivot(wheel, Vector3.ZERO)
 		sector.rotation.x = angle
-		Casing.panel(sector, plate, outward, 0.066, alloy, _edge, _inset, 0.41)
-		var copper := Materials.copper()
+		Casing.panel(sector, plate, outward, 0.066, _ceramic if i % 3 == 0 else alloy, _edge, _inset, 0.41)
+		var copper := _accent
 		for winding in 4:
 			var row := 0.574 + winding * 0.066
 			_rod(sector, outward * 0.374 + Vector3(0, row, 0.172),
@@ -426,7 +432,7 @@ func _build_wheel_face(side: float) -> void:
 		for radius: float in [0.486, 0.768]:
 			_disk(sector, outward * 0.432 + _radial(-0.08, radius),
 				0.023, 0.027, _edge, axle, 6)
-		_wheel_strip(sector, 0.433, side, 0.885, 0.972, -0.265, 0.535, Materials.frame())
+		_wheel_strip(sector, 0.433, side, 0.885, 0.972, -0.265, 0.535, _inset)
 		_wheel_strip(sector, 0.439, side, 0.910, 0.943, -0.234, 0.440, driver)
 		_wheel_strip(sector, 0.443, side, 0.960, 0.985, 0.29, 0.105, status if i % 3 == 0 else alloy)
 		for angle_offset: float in [-0.30, 0.25]:
@@ -437,7 +443,7 @@ func _build_wheel_face(side: float) -> void:
 	for i in 6:
 		_wheel_strip(wheel, 0.461, side, 0.286, 0.302, i * TAU / 6.0 + 0.08, 0.36, driver)
 	_disk(wheel, outward * 0.483, 0.224, 0.20, alloy, axle, 16)
-	_disk(wheel, outward * 0.603, 0.119, 0.064, Materials.frame(), axle, 8)
+	_disk(wheel, outward * 0.603, 0.119, 0.064, _inset, axle, 8)
 
 
 func _wheel_strip(parent: Node3D, axial: float, side: float, inner: float, outer: float,
@@ -461,33 +467,52 @@ func _wheel_strip(parent: Node3D, axial: float, side: float, inner: float, outer
 
 func _build_suspension() -> void:
 	var frame := wheel_frame
-	_plate(frame, Vector3(0, 2.54, 0.08), 1.30, 1.44, 0.28, _inset)
-	_disk(frame, Vector3(0, 2.71, 0.075), 0.59, 0.22, Materials.frame_light())
-	_ring(frame, Vector3(0, 2.76, 0.075), 0.56, 0.61, _edge)
+	# Raised portal suspension crown (+16cm suspension travel clearance!) + curved military fender armor arch
+	_plate(frame, Vector3(0, 2.68, 0.08), 1.34, 1.46, 0.26, _inset)
+	_disk(frame, Vector3(0, 2.83, 0.075), 0.59, 0.22, _armor)
+	_ring(frame, Vector3(0, 2.88, 0.075), 0.56, 0.61, _edge)
+	for fd_i in 5:
+		var f_ang := deg_to_rad(-34.0 + float(fd_i) * 17.0)
+		var f_pos := Vector3(0, AXLE_HEIGHT + cos(f_ang) * 1.44, sin(f_ang) * 1.44)
+		MeshKit.add(frame, MeshKit.slab(0.96, 0.44, 0.048, 0.012), _armor if fd_i != 2 else _ceramic,
+			f_pos, Vector3(rad_to_deg(f_ang), 0, 0))
 	for side: float in [-1.0, 1.0]:
 		var name_suffix := "R" if side > 0 else "L"
 		var axle := Vector3(side * 0.64, AXLE_HEIGHT, 0)
-		var mount := Vector3(side * 0.647, 2.52, 0.13)
-		_link(frame, axle, mount, 0.27, 0.17, Materials.frame())
+		var mount := Vector3(side * 0.655, 2.66, 0.13)
+		# Heavy portal dual-wishbone fork struts + twin-piston hydraulic brake caliper + external nitrogen shock reservoir
+		_link(frame, axle + Vector3(0, 0, -0.14), mount + Vector3(0, 0, -0.16), 0.22, 0.16, _armor)
+		_link(frame, axle + Vector3(0, 0, 0.14), mount + Vector3(0, 0, 0.16), 0.22, 0.16, _inset)
+		_plate(frame, Vector3(side * 0.505, AXLE_HEIGHT + 0.46, -0.26), 0.16, 0.28, 0.22, _accent, 0.025)
+		_disk(frame, Vector3(side * 0.68, 2.34, -0.18), 0.076, 0.28, _accent, Vector3(16, 0, 0), 14)
 		var out := Vector3.RIGHT * side
 		_disk(frame, axle, 0.28, 0.14, _inset, Vector3(0, 0, 90), 10)
 		_disk(frame, axle + out * 0.083, 0.19, 0.085, _armor, Vector3(0, 0, 90), 10)
 		_ring(frame, axle + out * 0.131, 0.105, 0.135, _edge, Vector3(0, 0, 90))
 		_disk(frame, axle + out * 0.14, 0.075, 0.03, _inset, Vector3(0, 0, 90), 6)
-		_rod(frame, Vector3(side * 0.555, 1.49, -0.21), Vector3(side * 0.555, 2.24, 0.034), 0.092, _inset)
-		_rod(frame, Vector3(side * 0.555, 2.11, -0.01), Vector3(side * 0.555, 2.62, 0.15), 0.048, _edge)
+		var sh_p0 := Vector3(side * 0.702, 1.46, -0.20)
+		var sh_p1 := Vector3(side * 0.692, 2.60, 0.14)
+		var sh_mid := sh_p0.lerp(sh_p1, 0.54)
+		_rod(frame, sh_p0, sh_mid, 0.076, _inset)
+		_rod(frame, sh_p0.lerp(sh_p1, 0.48), sh_p1, 0.044, _chrome)
+		_disk(frame, sh_p0.lerp(sh_p1, 0.48), 0.096, 0.036, _edge, Vector3(17, 0, 0), 20)
+		_disk(frame, sh_p0.lerp(sh_p1, 0.92), 0.096, 0.036, _edge, Vector3(17, 0, 0), 20)
+		for sp_i in 8:
+			var sp_t := float(sp_i) / 7.0
+			var sp_p := sh_p0.lerp(sh_p1, lerpf(0.50, 0.90, sp_t))
+			_ring(frame, sp_p, 0.056, 0.082, _accent, Vector3(17, 0, 0))
 		_side_panel(frame, side, [
 			Vector3(0.62, 1.50, -0.22), Vector3(0.69, 1.64, -0.40),
 			Vector3(0.72, 2.29, -0.36), Vector3(0.67, 2.58, -0.02),
 			Vector3(0.67, 2.42, 0.66), Vector3(0.72, 2.14, 0.72),
 			Vector3(0.69, 1.98, 0.29), Vector3(0.63, 1.67, 0.23),
-		], 0.15, _armor, Materials.frame_light())
+		], 0.15, _armor, _armor)
 		var vent := MeshKit.slab(0.12, 0.052, 0.022, 0.007)
 		for i in 4:
-			MeshKit.add(frame, vent, Materials.frame(), Vector3(side * 0.786, 2.23 - i * 0.080, 0.10),
+			MeshKit.add(frame, vent, _inset, Vector3(side * 0.786, 2.23 - i * 0.080, 0.10),
 				Vector3(-24, 0, 90))
-		_link(frame, Vector3(side * 0.778, 2.25, -0.28), Vector3(side * 0.754, 2.43, -0.12),
-			0.042, 0.043, _purple)
+		_link(frame, Vector3(side * 0.778, 2.28, -0.26), Vector3(side * 0.764, 2.36, -0.19),
+			0.022, 0.022, _accent)
 		_build_support(side, name_suffix)
 
 
@@ -497,25 +522,41 @@ func _build_support(side: float, suffix: String) -> void:
 	var rail := MeshKit.pivot(root, Vector3.ZERO, "BraceRail")
 	var shoe := MeshKit.pivot(root, Vector3.ZERO, "BraceShoe")
 	var shoe_cover := MeshKit.pivot(shoe, Vector3(0, -0.115, -0.06), "BraceShoeArmor")
-	_disk(root, Vector3(side * 0.03, 0, 0), 0.148, 0.165, Materials.frame(), Vector3(0, 0, 90), 12)
+	_disk(root, Vector3(side * 0.03, 0, 0), 0.148, 0.165, _inset, Vector3(0, 0, 90), 12)
 	_disk(root, Vector3(side * 0.128, 0, 0), 0.105, 0.067, _edge, Vector3(0, 0, 90), 8)
-	_plate(arm, Vector3.UP * (UPPER_LINK * 0.48), 0.246, 0.286, UPPER_LINK * 0.95, _inset, 0.038)
-	_plate(arm, Vector3(side * 0.071, UPPER_LINK * 0.49, 0), 0.158, 0.248, UPPER_LINK * 0.79, _armor, 0.031)
-	_rod(arm, Vector3(0, 0.17, -0.163), Vector3(0, 0.69, -0.163), 0.056, Materials.frame_light())
-	_rod(arm, Vector3(0, 0.62, -0.163), Vector3(0, 0.91, -0.163), 0.034, _edge)
-	_disk(arm, Vector3(0, UPPER_LINK, 0), 0.149, 0.327, _inset, Vector3(0, 0, 90), 12)
-	_disk(arm, Vector3(side * 0.182, UPPER_LINK, 0), 0.100, 0.054, _edge, Vector3(0, 0, 90), 8)
-	_plate(rail, Vector3.UP * (LOWER_LINK * 0.37), 0.15, 0.186, LOWER_LINK * 0.69, Materials.frame_light())
-	_rod(rail, Vector3(0, 0.56, 0), Vector3(0, LOWER_LINK, 0), 0.050, _edge)
-	_rod(rail, Vector3(side * 0.083, 0.18, 0.056), Vector3(side * 0.083, 0.68, 0.056),
-		0.025, Materials.copper())
-	for level in 3:
-		_plate(rail, Vector3(side * 0.075, 0.31 + level * 0.087, -0.018),
-			0.036, 0.115, 0.036, _inset)
-	_disk(shoe, Vector3.ZERO, 0.114, 0.223, _inset, Vector3(0, 0, 90), 12)
-	_plate(shoe_cover, Vector3.ZERO, 0.375, 0.54, 0.168, _armor, 0.035)
-	for offset: float in [-0.100, 0.100]:
-		_plate(shoe, Vector3(offset, -0.177, -0.16), 0.108, 0.56, 0.046, Materials.rubber())
+	# Upper open-truss armored boom + hydraulic lock actuator + bolted clevis knee joint
+	for tr_z: float in [-0.105, 0.105]:
+		_link(arm, Vector3(0, 0.06, tr_z), Vector3(0, UPPER_LINK - 0.06, tr_z), 0.145, 0.082, _inset)
+	for br_i in 3:
+		var by := 0.22 + float(br_i) * 0.26
+		_plate(arm, Vector3(0, by, 0), 0.165, 0.24, 0.055, _edge, 0.012)
+	# Triangular perforated structural gusset web & knee-lock clevis linkage
+	_side_panel(arm, side, [
+		Vector3(0.08, 0.08, -0.14), Vector3(0.08, 0.44, -0.24),
+		Vector3(0.08, 0.88, -0.14), Vector3(0.08, 0.90, 0.12),
+		Vector3(0.08, 0.10, 0.12),
+	], 0.045, _inset, _edge, 0.45)
+	_plate(arm, Vector3(side * 0.095, UPPER_LINK * 0.48, 0), 0.095, 0.26, UPPER_LINK * 0.72, _armor, 0.024)
+	_rod(arm, Vector3(0, 0.12, -0.185), Vector3(0, 0.64, -0.185), 0.068, _inset)
+	_rod(arm, Vector3(0, 0.58, -0.185), Vector3(0, 0.95, -0.185), 0.042, _chrome)
+	_disk(arm, Vector3(0, 0.62, -0.185), 0.078, 0.055, _accent)
+	_disk(arm, Vector3(0, UPPER_LINK, 0), 0.155, 0.33, _inset, Vector3(0, 0, 90), 24)
+	_disk(arm, Vector3(side * 0.182, UPPER_LINK, 0), 0.102, 0.056, _edge, Vector3(0, 0, 90), 20)
+	# Lower telescoping heavy hydraulic cylinder barrel + exposed mirror-chrome piston shaft + guide rails
+	_rod(rail, Vector3(0, 0.04, 0), Vector3(0, LOWER_LINK * 0.58, 0), 0.118, _inset)
+	_disk(rail, Vector3(0, LOWER_LINK * 0.58, 0), 0.132, 0.075, _accent)
+	_rod(rail, Vector3(0, LOWER_LINK * 0.54, 0), Vector3(0, LOWER_LINK, 0), 0.076, _chrome)
+	for gr_s: float in [-1.0, 1.0]:
+		_rod(rail, Vector3(gr_s * 0.105, 0.08, gr_s * 0.045), Vector3(gr_s * 0.105, LOWER_LINK * 0.92, gr_s * 0.045), 0.028, _edge)
+	# Articulated multi-claw artillery ground-anchor spade foot!
+	_disk(shoe, Vector3.ZERO, 0.120, 0.24, _inset, Vector3(0, 0, 90), 24)
+	_plate(shoe_cover, Vector3(0, 0.02, 0.02), 0.48, 0.52, 0.145, _armor, 0.032)
+	for cl_x: float in [-0.155, 0.0, 0.155]:
+		MeshKit.add(shoe_cover, MeshKit.slab(0.092, 0.28, 0.068, 0.012), _edge,
+			Vector3(cl_x, -0.055, -0.26), Vector3(24, 0, 0))
+		MeshKit.add(shoe_cover, MeshKit.slab(0.086, 0.22, 0.064, 0.012), _edge,
+			Vector3(cl_x, -0.055, 0.28), Vector3(-22, 0, 0))
+		_plate(shoe, Vector3(cl_x, -0.180, -0.08), 0.112, 0.58, 0.048, _rubber_tread)
 	_supports.append({"root": root, "arm": arm, "rail": rail, "shoe": shoe, "cover": shoe_cover, "side": side})
 
 
@@ -550,29 +591,32 @@ func _place_support(support: Dictionary, amount: float) -> void:
 
 
 func _build_turret() -> void:
-	_turret_column = MeshKit.pivot(self, Vector3(0, 2.62, 0), "AimingLift")
+	_turret_column = MeshKit.pivot(self, Vector3(0, 2.74, 0), "AimingLift")
 	_disk(_turret_column, Vector3(0, 0.28, 0), 0.33, 0.62, _inset)
 	_disk(_turret_column, Vector3(0, 0.54, 0), 0.39, 0.10, _edge)
-	turret = MeshKit.pivot(self, Vector3(0, 2.88, 0), "AimingRing")
+	turret = MeshKit.pivot(self, Vector3(0, 3.04, 0), "AimingRing")
 	var hull := turret
-	_plate(hull, Vector3(0, 0.035, -0.16), 1.33, 2.03, 0.35, Materials.frame(), 0.072)
+	_plate(hull, Vector3(0, 0.035, -0.16), 1.33, 2.03, 0.35, _inset, 0.072)
 	_plate(hull, Vector3(0, 0.24, -0.25), 1.35, 1.73, 0.425, _inset, 0.081)
-	_plate(hull, Vector3(0, 0.37, 0.38), 1.32, 1.22, 0.53, Materials.frame_light(), 0.091)
+	_plate(hull, Vector3(0, 0.37, 0.38), 1.32, 1.22, 0.53, _armor, 0.091)
 	# The low rear casing overhangs the tire, counterbalancing the optical pod.
 	Casing.panel(hull, PackedVector3Array([
-		Vector3(-0.65, 0.62, 0.01), Vector3(-0.39, 0.62, -0.21), Vector3(0.39, 0.62, -0.21),
-		Vector3(0.65, 0.62, 0.01), Vector3(0.61, 0.51, 0.90), Vector3(0.38, 0.45, 1.14),
-		Vector3(-0.38, 0.45, 1.14), Vector3(-0.61, 0.51, 0.90),
-	]), Vector3.UP, 0.17, _armor, _edge, _inset, 0.40)
-	_plate(hull, Vector3(0, 0.667, 0.32), 0.52, 0.55, 0.125, _accent, 0.022)
-	for i in 6:
-		_plate(hull, Vector3(0, 0.721, 0.15 + 0.075 * i), 0.37, 0.026, 0.034,
-			_edge if i == 0 or i == 5 else Materials.frame())
-	_disk(hull, Vector3(0, 0.315, 1.018), 0.355, 0.235, _inset, Vector3(90, 0, 0), 6)
-	_disk(hull, Vector3(0, 0.315, 1.154), 0.285, 0.085, _edge, Vector3(90, 0, 0), 6)
-	_disk(hull, Vector3(0, 0.315, 1.204), 0.228, 0.055, Materials.frame(), Vector3(90, 0, 0), 6)
-	_ring(hull, Vector3(0, 0.315, 1.241), 0.134, 0.162, _purple, Vector3(90, 0, 0))
-	_disk(hull, Vector3(0, 0.315, 1.220), 0.116, 0.052, _accent, Vector3(90, 0, 0), 12)
+		Vector3(-0.63, 0.59, -0.52), Vector3(-0.42, 0.61, -0.96), Vector3(0.42, 0.61, -0.96),
+		Vector3(0.63, 0.59, -0.52), Vector3(0.65, 0.58, 0.12), Vector3(0.61, 0.50, 0.90),
+		Vector3(0.38, 0.44, 1.14), Vector3(-0.38, 0.44, 1.14), Vector3(-0.61, 0.50, 0.90),
+		Vector3(-0.65, 0.58, 0.12),
+	]), Vector3.UP, 0.15, _armor, _edge, _inset, 0.48)
+	# Flush armored radiator louver deck + folded tactical comms blade (zero floating white roof sheet!)
+	_plate(hull, Vector3(0, 0.615, 0.34), 0.62, 0.74, 0.064, _inset, 0.018)
+	for i in 7:
+		_plate(hull, Vector3(0, 0.648, 0.12 + 0.074 * i), 0.48, 0.030, 0.024,
+			_edge if i == 0 or i == 6 else _armor)
+	# 48-segment machined rear turbine exhaust nozzle & bronze heat-exchanger hub (eliminates 6-sided hexes & clashing cyan ring!)
+	_disk(hull, Vector3(0, 0.315, 1.025), 0.335, 0.22, _inset, Vector3(90, 0, 0), 32)
+	_ring(hull, Vector3(0, 0.315, 1.145), 0.225, 0.305, _edge, Vector3(90, 0, 0))
+	_disk(hull, Vector3(0, 0.315, 1.165), 0.215, 0.045, _inset, Vector3(90, 0, 0), 28)
+	_ring(hull, Vector3(0, 0.315, 1.192), 0.128, 0.172, _accent, Vector3(90, 0, 0))
+	_disk(hull, Vector3(0, 0.315, 1.198), 0.105, 0.048, _inset, Vector3(90, 0, 0), 24)
 	for side: float in [-1.0, 1.0]:
 		_build_body_side(hull, side)
 	_build_face(hull)
@@ -592,54 +636,72 @@ func _build_body_side(hull: Node3D, side: float) -> void:
 		Vector3(0.54, 0.53, -0.67), Vector3(0.64, 0.54, -0.28),
 		Vector3(0.79, 0.48, 0.14), Vector3(0.74, 0.22, 0.50),
 		Vector3(0.69, 0.10, 0.13), Vector3(0.59, 0.11, -0.57), Vector3(0.48, 0.30, -0.90),
-	], 0.128, _armor, Materials.frame_light(), 0.40)
+	], 0.128, _armor, _armor, 0.40)
 	_side_panel(rear_cover, side, [
 		Vector3(0.69, 0.49, 0.37), Vector3(0.65, 0.49, 0.79), Vector3(0.54, 0.36, 1.04),
 		Vector3(0.54, 0.17, 1.02), Vector3(0.70, 0.12, 0.77), Vector3(0.77, 0.19, 0.51),
 	], 0.09, _inset, _accent)
 	var port := Vector3(side * 0.725, 0.327, 0.727)
-	_disk(hull, port, 0.123, 0.079, Materials.frame(), Vector3(0, 0, 90), 10)
+	_disk(hull, port, 0.123, 0.079, _inset, Vector3(0, 0, 90), 10)
 	_ring(hull, port + outer * 0.054, 0.066, 0.085, _edge, Vector3(0, 0, 90))
-	_disk(hull, port + outer * 0.065, 0.041, 0.02, _purple, Vector3(0, 0, 90), 8)
+	_disk(hull, port + outer * 0.065, 0.041, 0.02, _accent, Vector3(0, 0, 90), 18)
 	for i in 4:
 		var rib := Vector3(side * (0.682 + i * 0.015), 0.18 + i * 0.060, -0.178)
 		_rod(hull, rib - Vector3.BACK * 0.28, rib + Vector3.BACK * 0.32, 0.024,
-			Materials.copper() if i == 0 else Materials.frame())
+			_accent if i == 0 else _inset)
 	_link(side_trim, Vector3(side * 0.566, 0.475, -0.70) - trim_origin,
 		Vector3(side * 0.655, 0.474, -0.42) - trim_origin,
-		0.038, 0.044, _purple)
+		0.034, 0.038, _accent)
 	var heel := Vector3(side * 0.42, 0.10, 1.10)
-	_rod(hull, heel, heel + Vector3(side * 0.17, 0.035, -0.29), 0.035, Materials.copper())
-	_disk(hull, heel + Vector3(side * 0.14, 0.027, -0.24), 0.054, 0.060, Materials.frame(),
+	_rod(hull, heel, heel + Vector3(side * 0.17, 0.035, -0.29), 0.035, _accent)
+	_disk(hull, heel + Vector3(side * 0.14, 0.027, -0.24), 0.054, 0.060, _inset,
 		Vector3(70, 0, -13 * side), 8)
 	for mark: Vector3 in [Vector3(0.596, 0.40, -0.65), Vector3(0.730, 0.40, 0.43), Vector3(0.641, 0.27, 0.97)]:
 		_disk(hull, Vector3(side * mark.x, mark.y, mark.z), 0.034, 0.06, _edge, Vector3(0, 0, 90), 6)
 
 
 func _build_red_eye(hull: Node3D) -> void:
-	# The scanner occupies the upper socket. The launch chamber sits below it.
-	var eye := Vector3(0, 0.422, -1.095)
+	# Compact Military CROWS Armored Fire-Control Doghouse + Recessed Multi-Element Laser Sight (-26% radius, zero cartoon cyclops eye!)
+	var eye := Vector3(-0.06, 0.405, -1.075)
 	var front_axis := Vector3(90, 0, 0)
-	_disk(hull, eye, 0.349, 0.25, Materials.frame(), front_axis, 10)
-	_optic_bezel = MeshKit.pivot(hull, eye + Vector3.FORWARD * 0.193, "OpticBezel")
-	_ring(_optic_bezel, Vector3.ZERO, 0.244, 0.300, _edge, front_axis)
-	_ring(_optic_bezel, Vector3.FORWARD * 0.050, 0.225, 0.257, _inset, front_axis)
-	for i in 6:
-		var angle := TAU * (float(i) + 0.5) / 6.0
-		_disk(_optic_bezel, Vector3(cos(angle) * 0.270, sin(angle) * 0.270, -0.026),
-			0.016, 0.016, Materials.frame(), front_axis, 6)
-	var scanner := MeshKit.pivot(hull, eye + Vector3.FORWARD * 0.253, "MaxwellEye")
-	_disk(scanner, Vector3.BACK * 0.034, 0.235, 0.093, _inset, front_axis, 20)
-	MeshKit.add(scanner, OpticMesh.dome(0.226, 0.082, 48, 12), _red_eye, Vector3.ZERO, -front_axis)
+	_plate(hull, eye + Vector3(0.06, 0.01, 0.06), 0.72, 0.36, 0.36, _armor, 0.032)
+	_plate(hull, eye + Vector3(0.06, 0.18, -0.04), 0.74, 0.42, 0.055, _edge, 0.014)
+	_disk(hull, eye, 0.245, 0.24, _inset, front_axis, 32)
+	_optic_bezel = MeshKit.pivot(hull, eye + Vector3.FORWARD * 0.165, "OpticBezel")
+	_ring(_optic_bezel, Vector3.ZERO, 0.168, 0.214, _edge, front_axis)
+	_ring(_optic_bezel, Vector3.FORWARD * 0.036, 0.154, 0.180, _inset, front_axis)
+	for i in 8:
+		var angle := TAU * (float(i) + 0.5) / 8.0
+		_disk(_optic_bezel, Vector3(cos(angle) * 0.192, sin(angle) * 0.192, -0.020),
+			0.012, 0.014, _inset, front_axis, 6)
+	var scanner := MeshKit.pivot(hull, eye + Vector3.FORWARD * 0.205, "MaxwellEye")
+	_disk(scanner, Vector3.BACK * 0.036, 0.168, 0.080, _inset, front_axis, 32)
+	for ir_i in 8:
+		var ia := TAU * float(ir_i) / 8.0
+		MeshKit.add(scanner, MeshKit.slab(0.064, 0.006, 0.034, 0.002), _inset,
+			Vector3(cos(ia) * 0.125, sin(ia) * 0.125, -0.014), Vector3(0, 12.0, rad_to_deg(ia) - 60.0))
+	MeshKit.add(scanner, OpticMesh.dome(0.152, 0.032, 48, 12), _red_eye, Vector3(0, 0, 0.010), -front_axis)
+	var ws_glass := StandardMaterial3D.new()
+	ws_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ws_glass.albedo_color = Color(0.03, 0.05, 0.08, 0.16)
+	ws_glass.metallic = 0.15
+	ws_glass.roughness = 0.03
+	ws_glass.clearcoat_enabled = true
+	ws_glass.clearcoat = 0.98
+	var ws_gmi := MeshKit.add(scanner, OpticMesh.dome(0.162, 0.048, 44, 12), ws_glass, Vector3(0, 0, -0.010), -front_axis)
+	ws_gmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Coaxial auxiliary FLIR sub-lens inside the right half of the armored CROWS doghouse
+	var aux_p := eye + Vector3(0.245, 0.015, -0.145)
+	_ring(hull, aux_p, 0.056, 0.082, _edge, front_axis)
+	_ring(hull, aux_p + Vector3.FORWARD * 0.018, 0.044, 0.060, _accent, front_axis)
+	MeshKit.add(hull, OpticMesh.dome(0.048, 0.016, 28, 8), ws_glass, aux_p + Vector3.FORWARD * 0.016, -front_axis)
 
 
 func _build_face(hull: Node3D) -> void:
 	var front_axis := Vector3(90, 0, 0)
 	_build_red_eye(hull)
-	Casing.panel(hull, PackedVector3Array([
-		Vector3(-0.57, 0.635, -0.89), Vector3(-0.395, 0.722, -1.19), Vector3(0.395, 0.722, -1.19),
-		Vector3(0.57, 0.635, -0.89), Vector3(0.51, 0.671, -0.53), Vector3(-0.51, 0.671, -0.53),
-	]), Vector3.UP, 0.16, _armor, _edge, _inset, 0.41)
+	# Flush sloped forward glacis brow cap (integrated seamlessly into roof armor — zero floating white sheet!)
+	_plate(hull, Vector3(0, 0.585, -0.92), 0.92, 0.42, 0.085, _armor, 0.024)
 	for side: float in [-1.0, 1.0]:
 		_side_panel(hull, side, [
 			Vector3(0.22, 0.651, -1.153), Vector3(0.41, 0.690, -1.102),
@@ -647,25 +709,61 @@ func _build_face(hull: Node3D) -> void:
 			Vector3(0.327, 0.43, -1.127),
 		], 0.066, _inset, _armor, 0.51)
 	var chamber := MeshKit.pivot(hull, Vector3(0, -0.024, -1.11), "LaunchChamber")
-	_plate(chamber, Vector3(0, -0.046, 0.095), 0.584, 0.515, 0.386, Materials.frame(), 0.047)
+	_plate(chamber, Vector3(0, -0.046, 0.095), 0.584, 0.515, 0.386, _inset, 0.047)
+	_disk(chamber, Vector3(0, -0.032, -0.04), 0.195, 0.48, _armor, Vector3(0, 0, 90), 32)
 	_plate(chamber, Vector3(0, -0.215, -0.07), 0.68, 0.54, 0.142, _inset, 0.031)
 	for side: float in [-1.0, 1.0]:
-		_plate(chamber, Vector3(side * 0.172, -0.034, -0.143), 0.058, 0.36, 0.256, _accent, 0.022)
-		_plate(chamber, Vector3(side * 0.188, -0.04, -0.316), 0.044, 0.036, 0.21, _purple)
-		var shutter := MeshKit.pivot(chamber, Vector3(side * 0.11, 0, -0.260), "LaunchShutter")
+		# Heavy Air-Cooled 30mm Twin Autocannons: perforated cooling shrouds + cylindrical fluted muzzle brakes + underside ammo drum pods + trunnion bearings!
+		var bx := side * 0.128
+		_disk(chamber, Vector3(side * 0.265, -0.025, -0.04), 0.115, 0.095, _inset, Vector3(0, 0, 90), 28)
+		_disk(chamber, Vector3(side * 0.315, -0.025, -0.04), 0.072, 0.045, _edge, Vector3(0, 0, 90), 24)
+		# Underside cylindrical drum magazine & feed chute
+		_disk(chamber, Vector3(side * 0.195, -0.195, 0.02), 0.135, 0.28, _armor, front_axis, 28)
+		_ring(chamber, Vector3(side * 0.195, -0.195, -0.11), 0.085, 0.138, _inset, front_axis)
+		# Perforated cylindrical cooling jacket + cooling vent slots + pneumatic recoil piston
+		_rod(chamber, Vector3(bx, -0.032, 0.08), Vector3(bx, -0.032, -0.60), 0.068, _inset)
+		for sh_i in 6:
+			var sz_p := -0.12 - float(sh_i) * 0.076
+			_ring(chamber, Vector3(bx, -0.032, sz_p), 0.056, 0.074, _armor if sh_i % 2 == 0 else _edge, front_axis)
+		_rod(chamber, Vector3(bx, -0.032, -0.58), Vector3(bx, -0.032, -0.92), 0.038, _edge)
+		_rod(chamber, Vector3(bx, 0.048, 0.04), Vector3(bx, 0.048, -0.44), 0.022, _chrome)
+		_disk(chamber, Vector3(bx, 0.048, -0.18), 0.034, 0.06, _accent, front_axis, 20)
+		# Flexible ribbed steel 30mm ammunition feed chute linking drum magazine to breech!
+		for fc_i in 5:
+			var fc_t := float(fc_i) / 4.0
+			var fc_p := Vector3(side * 0.225, -0.175, -0.02).lerp(Vector3(bx + side * 0.035, -0.038, -0.06), fc_t)
+			_plate(chamber, fc_p + Vector3(side * 0.025 * sin(fc_t * PI), 0, 0), 0.062, 0.078, 0.024, _edge if fc_i % 2 == 0 else _inset, 0.004)
+		# Multi-port cylindrical artillery muzzle brake + true recessed hollow pitch-black bore!
+		_disk(chamber, Vector3(bx, -0.032, -0.89), 0.056, 0.145, _inset, front_axis, 28)
+		for mb_i in 3:
+			_ring(chamber, Vector3(bx, -0.032, -0.835 - float(mb_i) * 0.046), 0.044, 0.062, _edge, front_axis)
+		_ring(chamber, Vector3(bx, -0.032, -0.962), 0.028, 0.048, _edge, front_axis)
+		var bore_mat := StandardMaterial3D.new()
+		bore_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bore_mat.albedo_color = Color(0.004, 0.005, 0.007)
+		_disk(chamber, Vector3(bx, -0.032, -0.960), 0.028, 0.016, bore_mat, front_axis, 24)
+		var shutter := MeshKit.pivot(chamber, Vector3(side * 0.235, 0, -0.180), "LaunchShutter")
 		shutter.set_meta(&"side", side)
 		_shutters.append(shutter)
 		Casing.panel(shutter, PackedVector3Array([
-			Vector3(side * -0.095, 0.15, 0.008), Vector3(side * 0.087, 0.14, 0.034),
-			Vector3(side * 0.140, 0.066, 0.052), Vector3(side * 0.126, -0.135, 0.057),
-			Vector3(side * 0.061, -0.195, 0.032), Vector3(side * -0.092, -0.168, 0.010),
-		]), Vector3.FORWARD, 0.096, _armor, _edge)
-		_plate(shutter, Vector3(side * 0.043, -0.054, -0.05), 0.050, 0.024, 0.154, _inset)
+			Vector3(side * -0.045, 0.145, 0.012), Vector3(side * 0.095, 0.135, 0.038),
+			Vector3(side * 0.135, 0.058, 0.052), Vector3(side * 0.122, -0.125, 0.054),
+			Vector3(side * 0.058, -0.175, 0.032), Vector3(side * -0.042, -0.152, 0.012),
+		]), Vector3(side * 0.45, 0.0, -0.89).normalized(), 0.072, _armor, _edge)
+	# Twin-barrel machined front trunnion tie-bar yoke
+	_plate(chamber, Vector3(0.0, -0.032, -0.46), 0.34, 0.065, 0.088, _edge, 0.014)
+	# Secondary Coaxial Laser Rangefinder / FLIR Sub-Sight Pod (dark coated sapphire glass lens, ZERO solid cyan ring!)
 	var side_emitter := Vector3(0.475, 0.174, -1.017)
-	_disk(hull, side_emitter, 0.114, 0.28, _inset, front_axis, 10)
-	_disk(hull, side_emitter + Vector3.FORWARD * 0.15, 0.095, 0.052, _edge, front_axis, 10)
-	_disk(hull, side_emitter + Vector3.FORWARD * 0.19, 0.069, 0.019, Materials.frame(), front_axis, 8)
-	_ring(hull, side_emitter + Vector3.FORWARD * 0.205, 0.048, 0.060, _cyan, front_axis)
+	_disk(hull, side_emitter, 0.114, 0.28, _inset, front_axis, 24)
+	_ring(hull, side_emitter + Vector3.FORWARD * 0.165, 0.074, 0.104, _edge, front_axis)
+	_ring(hull, side_emitter + Vector3.FORWARD * 0.188, 0.062, 0.078, _accent, front_axis)
+	var sub_lens_mat := StandardMaterial3D.new()
+	sub_lens_mat.albedo_color = Color(0.012, 0.028, 0.036)
+	sub_lens_mat.metallic = 0.25
+	sub_lens_mat.roughness = 0.04
+	sub_lens_mat.clearcoat_enabled = true
+	sub_lens_mat.clearcoat = 0.98
+	MeshKit.add(hull, OpticMesh.dome(0.064, 0.020, 32, 10), sub_lens_mat, side_emitter + Vector3.FORWARD * 0.185, -front_axis)
 	intercept_origin = Marker3D.new()
 	intercept_origin.name = "InterceptMuzzle"
 	intercept_origin.position = side_emitter + Vector3.FORWARD * 0.22
@@ -675,8 +773,8 @@ func _build_face(hull: Node3D) -> void:
 	shot_origin.position = Vector3(0, -0.068, -1.47)
 	hull.add_child(shot_origin)
 	_charge = MeshKit.pivot(shot_origin, Vector3(0, 0, 0.04), "LoadedBolt")
-	MeshKit.add(_charge, MeshKit.gem(0.113, 3, 5), Materials.emissive(Color("b777ff"), 5.6),
-		Vector3.FORWARD * 0.333, Vector3(90, 0, 0), Vector3(0.70, 2.25, 0.70))
+	MeshKit.add(_charge, MeshKit.gem(0.085, 3, 5), Materials.emissive(Color("ff6b00"), 4.2),
+		Vector3.FORWARD * 0.333, Vector3(90, 0, 0), Vector3(0.65, 1.85, 0.65))
 	_rod(_charge, Vector3(0, 0, -0.315), Vector3(0, 0, 0.09), 0.033, _purple)
 	_launch_light = OmniLight3D.new()
 	_launch_light.position = Vector3.FORWARD * 0.27
@@ -699,8 +797,17 @@ func _plate(parent: Node3D, at: Vector3, width: float, depth: float, height: flo
 
 
 func _disk(parent: Node3D, at: Vector3, radius: float, depth: float, mat: Material,
-		rotation := Vector3.ZERO, sides := 32) -> void:
-	MeshKit.add(parent, MeshKit.prism(sides, radius, radius * 0.94, depth), mat, at, rotation)
+		rotation := Vector3.ZERO, sides := 48) -> void:
+	if sides >= 10:
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = radius * 0.96
+		cyl.bottom_radius = radius
+		cyl.height = depth
+		cyl.radial_segments = maxi(sides * 2, 36)
+		cyl.rings = 1
+		MeshKit.add(parent, cyl, mat, at, rotation)
+	else:
+		MeshKit.add(parent, MeshKit.prism(sides, radius, radius * 0.94, depth), mat, at, rotation)
 
 
 func _ring(parent: Node3D, at: Vector3, inner: float, outer: float, mat: Material,
@@ -708,22 +815,27 @@ func _ring(parent: Node3D, at: Vector3, inner: float, outer: float, mat: Materia
 	var mesh := TorusMesh.new()
 	mesh.inner_radius = inner
 	mesh.outer_radius = outer
-	mesh.rings = 40
-	mesh.ring_segments = 9
+	mesh.rings = 56
+	mesh.ring_segments = 16
 	MeshKit.add(parent, mesh, mat, at, rotation)
 
 
 func _link(parent: Node3D, start: Vector3, end: Vector3, width: float, depth: float, mat: Material) -> void:
 	var delta := end - start
-	var part := MeshKit.add(parent, MeshKit.slab(width, depth, delta.length() + 0.035, 0.025),
+	var part := MeshKit.add(parent, MeshKit.slab(width, depth, delta.length() + 0.035, 0.028),
 		mat, (start + end) * 0.5)
 	part.basis = _length_basis(delta)
 
 
 func _rod(parent: Node3D, start: Vector3, end: Vector3, radius: float, mat: Material) -> void:
 	var delta := end - start
-	var part := MeshKit.add(parent, MeshKit.prism(12, radius, radius, delta.length()),
-		mat, (start + end) * 0.5)
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = radius
+	cyl.bottom_radius = radius
+	cyl.height = delta.length()
+	cyl.radial_segments = 32
+	cyl.rings = 1
+	var part := MeshKit.add(parent, cyl, mat, (start + end) * 0.5)
 	part.basis = _length_basis(delta)
 
 

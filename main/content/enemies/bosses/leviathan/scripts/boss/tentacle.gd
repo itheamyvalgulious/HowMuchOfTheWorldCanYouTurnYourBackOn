@@ -169,10 +169,32 @@ func setup(index: int, dir_body: Vector3, seed_value: float) -> void:
 	# --- mechanical chain visuals: rods + ball joints, both ~0.30 m ----------
 	root = Node3D.new()
 	root.name = "TentacleRoot%d" % index
-	var rod_mesh := MK.prism(10, 0.92, 0.92, 1.0)
-	var ball_mesh := SK.merge_meshes([MK.sphere(1.0, 14, 20, true),
-		MK.ring(0.93, 1.02, 0.07, 20)])
-	var ring_mesh := MK.ring(0.80, 1.0, 0.055, 20)
+	# Overlapping Curved Ballistic Outer Armor Carapace Shells + Inner Bundled Hydraulic Cables & Twin Pistons!
+	var rod_st := SurfaceTool.new()
+	rod_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	SK.stack(rod_st, MK.prism(24, 0.82, 0.76, 1.08), Transform3D.IDENTITY)
+	for cb_i in 4:
+		var cba := TAU * float(cb_i) / 4.0 + PI * 0.25
+		SK.stack(rod_st, MK.prism(12, 0.22, 0.22, 1.12), Transform3D(Basis.IDENTITY, Vector3(cos(cba) * 0.92, 0.0, sin(cba) * 0.92)))
+	for bel_i in 5:
+		var by := -0.38 + float(bel_i) * 0.19
+		SK.stack(rod_st, MK.ring(0.82, 1.12, 0.075, 28, 0.018), Transform3D(Basis.IDENTITY, Vector3(0.0, by, 0.0)))
+	for hy_s: float in [-1.0, 1.0]:
+		SK.stack(rod_st, MK.prism(16, 0.25, 0.25, 1.14), Transform3D(Basis.IDENTITY, Vector3(hy_s * 1.22, 0.0, 0.0)))
+		var sh_b := Basis(Vector3.UP, (0.0 if hy_s > 0.0 else PI))
+		SK.stack(rod_st, MK.arc_shell(1.42, 0.26, 0.32 * PI, 0.68 * PI, -0.38 * PI, 0.38 * PI, 10, 18, true, true),
+			Transform3D(sh_b, Vector3(0.0, 0.04, 0.0)))
+	var rod_mesh := rod_st.commit()
+
+	var ball_st := SurfaceTool.new()
+	ball_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	SK.stack(ball_st, MK.prism(24, 1.02, 0.94, 0.76), Transform3D.IDENTITY)
+	SK.stack(ball_st, MK.ring(0.88, 1.22, 0.34, 28, 0.065), Transform3D.IDENTITY)
+	for yk_s: float in [-1.0, 1.0]:
+		var tr_b := Basis(Vector3(0, 1, 0), Vector3(-yk_s, 0, 0), Vector3(0, 0, 1))
+		SK.stack(ball_st, MK.disc(0.38, 0.24, 18, 0.04), Transform3D(tr_b, Vector3(yk_s * 1.16, 0.0, 0.0)))
+	var ball_mesh := ball_st.commit()
+	var ring_mesh := MK.ring(0.84, 1.02, 0.038, 20)
 
 	rod_mm = MultiMesh.new()
 	rod_mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -199,8 +221,8 @@ func setup(index: int, dir_body: Vector3, seed_value: float) -> void:
 	ring_mat = StandardMaterial3D.new()
 	ring_mat.albedo_color = Color(0.03, 0.02, 0.015)
 	ring_mat.emission_enabled = true
-	ring_mat.emission = BM_ORANGE_D
-	ring_mat.emission_energy_multiplier = 2.2
+	ring_mat.emission = Color(0.17, 0.83, 0.75)
+	ring_mat.emission_energy_multiplier = 0.18
 	ring_mat.metallic = 0.1
 	ring_mat.roughness = 0.4
 	ring_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -216,10 +238,23 @@ func setup(index: int, dir_body: Vector3, seed_value: float) -> void:
 	ring_mmi.custom_aabb = AABB(Vector3(-28, -8, -28), Vector3(56, 28, 56))
 	root.add_child(ring_mmi)
 
+	# Heavy 3-Jaw Articulated Mechanical Grapple Pincer & Pile-Bunker Spear Tip (dark gunmetal — zero foreshortened white circle!)
+	var claw_st := SurfaceTool.new()
+	claw_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	SK.stack(claw_st, MK.prism(8, 0.62, 0.44, 0.68, PI / 8.0), Transform3D(Basis.IDENTITY, Vector3(0.0, -0.32, 0.0)))
+	SK.stack(claw_st, SK.spike(1.18, 0.32, 0.32, 0.0, 6), Transform3D(Basis.IDENTITY, Vector3(0.0, -0.05, 0.0)))
+	for cl_i in 3:
+		var cla := TAU * float(cl_i) / 3.0
+		var cl_b := Basis(Vector3.UP, cla) * Basis(Vector3.RIGHT, 0.24)
+		SK.stack(claw_st, MK.plate(0.24, 0.82, 0.34, 0.04),
+			Transform3D(cl_b, Vector3(sin(cla) * 0.64, -0.10, cos(cla) * 0.64)))
+		var tip_b := Basis(Vector3.UP, cla) * Basis(Vector3.RIGHT, -0.32)
+		SK.stack(claw_st, SK.spike(0.95, 0.22, 0.32, -0.10, 6),
+			Transform3D(tip_b, Vector3(sin(cla) * 0.72, 0.28, cos(cla) * 0.72)))
 	mi = MeshInstance3D.new()
 	mi.name = "Tentacle%d" % index
-	mi.mesh = MK.prism(10, 0.85, 0.02, 1.0)
-	mi.material_override = BM.ball_metal()
+	mi.mesh = claw_st.commit()
+	mi.material_override = BM.rod_metal()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	root.add_child(mi)
 	tip_ring = MeshInstance3D.new()
@@ -643,15 +678,15 @@ func update(dt: float, ctx: Dictionary) -> void:
 
 	# -------------------------------------------------------------- the curve
 	if role == "support" and foot_valid:
-		# 光滑机械蜘蛛拱弧：从球体插槽斜向上拱起至高膝位，再以 ~65° 自然斜角平稳落入地面锚点，彻底消除贴地 90° 弯折
+		# Heavy Articulated Arachnid Walker Leg Curve: sweeping femoral rise + wide outward knee knuckle + curved tibial descent (eliminates straight steel-ruler legs!)
 		var chord := base.distance_to(tip)
 		var out_xz := Vector3(tip.x - base.x, 0.0, tip.z - base.z)
 		var out_dir := out_xz.normalized() if out_xz.length_squared() > 1e-4 else u_base
-		var sway_lat := lat_h * (sin(time * 1.35 + float(idx) * 1.7) * 0.14)
-		var knee_h := maxf(base.y + 1.85, chord * 0.46)
+		var sway_lat := lat_h * (sin(time * 1.35 + float(idx) * 1.7) * 0.28 + (0.42 if idx % 4 == 0 else -0.42))
+		var knee_h := base.y + 2.65
 		var p0 := base
-		var p1 := base + out_dir * (chord * 0.34) + Vector3.UP * (knee_h - base.y) * 1.12 + sway_lat
-		var p2 := tip - out_dir * (chord * 0.24) + Vector3.UP * (knee_h * 0.88) + sway_lat * 0.5
+		var p1 := base + out_dir * (chord * 0.58) + Vector3.UP * (knee_h - base.y) + sway_lat
+		var p2 := tip + out_dir * (chord * 0.26) + Vector3.UP * 3.45 - sway_lat * 0.45
 		var p3 := tip
 		if pts.size() != N:
 			pts.resize(N)
@@ -705,21 +740,21 @@ func update(dt: float, ctx: Dictionary) -> void:
 	_snap_socket()
 	# ------------------------------------------------------------- joint glow
 	if ring_mat != null:
-		var gl := BM_ORANGE_D
-		var ge := 2.0
+		var gl := Color(0.14, 0.72, 0.66)
+		var ge := 0.34
 		match role:
 			"support":
-				gl = BM_AMBER_D
-				ge = 2.4
+				gl = Color(0.18, 0.80, 0.74)
+				ge = 0.48
 			"attack":
 				gl = BM_HOT_D
-				ge = 2.2 + attack_glow * 0.9
+				ge = 2.4 + attack_glow * 0.9
 			"retract":
 				gl = BM_HOT_D
 				ge = 4.2
 			_:
-				gl = BM_ORANGE_D
-				ge = 2.0
+				gl = Color(0.14, 0.72, 0.66)
+				ge = 0.34
 		ring_mat.emission = gl
 		ring_mat.emission_energy_multiplier = ge
 
@@ -952,8 +987,9 @@ func _idle_plan(c: Vector3, u: Vector3, lat: Vector3, time: float, scale: float)
 	# so the limb is never taut and never coils into itself.
 	# The sockets point 52° below the equator: the limbs must keep flowing down
 	# and outward. Tips stay below the socket ring, with a large vertical wave.
-	var swing := -0.02 + 0.26 * sin(t * w1 + ph["h1"]) + 0.11 * sin(t * w2 + ph["h2"])
-	swing = clampf(swing, -0.28, 0.26)
+	var role_bias: float = [-0.24, 0.22, -0.14, 0.28, -0.20, 0.18, -0.10, 0.24][idx % 8]
+	var swing := role_bias + 0.28 * sin(t * w1 + ph["h1"]) + 0.14 * sin(t * w2 + ph["h2"])
+	swing = clampf(swing, -0.34, 0.36)
 	if duck > 0.0:
 		swing = lerpf(swing, -0.12, duck * 0.40)
 	swing = swing + 0.035 * sin(t * 0.7 + ph["h5"]) * (1.0 - duck)
@@ -979,7 +1015,8 @@ func _idle_plan(c: Vector3, u: Vector3, lat: Vector3, time: float, scale: float)
 	var appr: Vector3 = (tangent * 0.85 + radial * 0.35 + lat * 0.12 * sin(t * 0.52 + ph["h2"])).normalized()
 	# Excess length is spent as a lateral S, not a vertical arch: the limb
 	# leaves the socket flowing down and outward.
-	var bow: Vector3 = (lat * 0.62 + Vector3.UP * 0.78).normalized()
+	var coil_dir := 1.0 if (idx % 2 == 0) else -1.0
+	var bow: Vector3 = (lat * (0.74 * coil_dir) + Vector3.UP * (0.68 + 0.18 * sin(float(idx) * 1.9))).normalized()
 	var Ld := idle_len + 0.30 * sin(t * 0.31 + ph["h5"])
 	var wav := (0.60 + 0.20 * sin(t * 0.23 + ph["h6"])) * scale
 	return {"tip": tip_p, "L": Ld, "approach": appr, "bow": bow, "wave": wav}
@@ -1432,7 +1469,7 @@ func build_mesh() -> void:
 	mi.visible = alive
 	tip_ring.visible = alive
 	var planted_now: bool = alive and role == "support" and planted and foot_valid
-	foot_shadow.visible = planted_now
+	foot_shadow.visible = false
 	if planted_now:
 		foot_shadow.position = Vector3(foot.x, 0.050, foot.z)
 		foot_shadow.scale = Vector3.ONE * 1.55
@@ -1473,27 +1510,36 @@ func build_mesh() -> void:
 	for j in joints:
 		var p: Vector3 = j["p"]
 		var tan: Vector3 = j["t"]
-		p.y = maxf(p.y, BALL_R + 0.045)
+		var u_j := clampf(float(j["s"]) / maxf(total, 0.01), 0.0, 1.0)
+		var tap_j := lerpf(1.72, 0.44, pow(u_j, 0.74))
+		var br_j := BALL_R * tap_j
+		p.y = maxf(p.y, br_j + 0.045)
 		j["p"] = p
+		j["tap"] = tap_j
 		var b := SK.basis_y(tan)
-		ball_mm.set_instance_transform(nb, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * BALL_R), p))
-		ring_mm.set_instance_transform(nb, Transform3D(b.scaled(Vector3.ONE * BALL_R), p))
+		ball_mm.set_instance_transform(nb, Transform3D(b * Basis.from_scale(Vector3(br_j, br_j * 0.92, br_j)), p))
+		ring_mm.set_instance_transform(nb, Transform3D(b * Basis.from_scale(Vector3.ONE * (br_j * 0.88)), p))
 		nb += 1
 	ball_mm.visible_instance_count = nb
 	ring_mm.visible_instance_count = nb
 
-	# rods between the ball surfaces (and from the socket to the first ball)
+	# Tapered armored exoskeleton links between joints (thick heavy root -> agile whip tip!)
 	var nr := 0
 	var prev_p: Vector3 = base
+	var prev_tap := 1.78
 	for j in joints:
 		var p: Vector3 = j["p"]
 		var tan: Vector3 = j["t"]
-		var surf: Vector3 = p - tan * BALL_R
-		surf.y = maxf(surf.y, ROD_R + 0.045)
-		_put_rod(nr, prev_p, surf)
+		var tap_j: float = float(j.get("tap", 1.0))
+		var br_j := BALL_R * tap_j * 0.68
+		var surf: Vector3 = p - tan * br_j
+		var mid_tap := (prev_tap + tap_j) * 0.5
+		surf.y = maxf(surf.y, ROD_R * mid_tap + 0.045)
+		_put_rod(nr, prev_p, surf, mid_tap)
 		if prev_p.distance_to(surf) > 0.035:
 			nr += 1
-		prev_p = p + tan * BALL_R
+		prev_p = p + tan * br_j
+		prev_tap = tap_j
 	var tip_p: Vector3 = pts[N - 1]
 	var tip_t: Vector3 = (pts[N - 1] - pts[N - 2]).normalized()
 	if exploding:
@@ -1510,7 +1556,7 @@ func build_mesh() -> void:
 		cut_ember.scale = Vector3.ONE * pulse
 	var tip_base: Vector3 = tip_p - tip_t * 0.06
 	tip_base.y = maxf(tip_base.y, ROD_R + 0.045)
-	_put_rod(nr, prev_p, tip_base)
+	_put_rod(nr, prev_p, tip_base, 0.44)
 	if prev_p.distance_to(tip_base) > 0.035:
 		nr += 1
 	rod_mm.visible_instance_count = nr
@@ -1519,11 +1565,15 @@ func build_mesh() -> void:
 	var ax := SK.basis_y(tip_t)
 	if not exploding:
 		cut_ember.visible = false
-		mi.transform = Transform3D(ax * Basis.from_scale(Vector3(0.085, 0.26, 0.085)), tip_p - tip_t * 0.13)
-		tip_ring.transform = Transform3D(ax * Basis.from_scale(Vector3(0.105, 0.105, 0.105)), tip_p - tip_t * 0.26)
+		if role == "support" and foot_valid:
+			var foot_ax := SK.basis_y(Vector3.DOWN)
+			mi.transform = Transform3D(foot_ax * Basis.from_scale(Vector3(0.46, 0.38, 0.46)), Vector3(tip_p.x, 0.18, tip_p.z))
+		else:
+			mi.transform = Transform3D(ax * Basis.from_scale(Vector3(0.22, 0.44, 0.22)), tip_p - tip_t * 0.10)
+		tip_ring.transform = Transform3D(ax * Basis.from_scale(Vector3(0.075, 0.075, 0.075)), tip_p - tip_t * 0.22)
 
 
-func _put_rod(slot: int, a: Vector3, b: Vector3) -> void:
+func _put_rod(slot: int, a: Vector3, b: Vector3, tap := 1.0) -> void:
 	if slot >= rod_mm.instance_count:
 		return
 	var d := b - a
@@ -1531,7 +1581,7 @@ func _put_rod(slot: int, a: Vector3, b: Vector3) -> void:
 	if l < 0.001:
 		return
 	var mid := (a + b) * 0.5
-	var xf := Transform3D(SK.basis_y(d / l) * Basis.from_scale(Vector3(ROD_R, l, ROD_R)), mid)
+	var xf := Transform3D(SK.basis_y(d / l) * Basis.from_scale(Vector3(ROD_R * tap, l, ROD_R * tap)), mid)
 	rod_mm.set_instance_transform(slot, xf)
 
 
