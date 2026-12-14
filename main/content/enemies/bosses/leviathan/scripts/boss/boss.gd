@@ -579,6 +579,7 @@ func _build_shadow() -> void:
 	_shadow_mi.rotation_degrees = Vector3(-90, 0, 0)
 	_shadow_mi.scale = Vector3.ONE * 5.0
 	_shadow_mi.position = Vector3(0, 0.04, 0)
+	_shadow_mi.visible = false
 	_shadow_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_shadow_mi)
 
@@ -616,7 +617,7 @@ func _update_phase(dt: float) -> void:
 			rig.core_mat.set_shader_parameter("charge", maxf(laser_charge * 0.85, phase2_t * 0.55))
 		if rig.core_light != null:
 			rig.core_light.light_color = Color(1.0, 0.08, 0.02)
-			rig.core_light.light_energy = lerpf(1.4, 7.2, phase2_t) * (1.0 + 0.45 * laser_charge)
+			rig.core_light.light_energy = lerpf(0.0, 7.2, phase2_t) * (1.0 + 0.45 * laser_charge)
 			rig.core_light.omni_range = lerpf(7.0, 14.0, phase2_t)
 	# attack 3 is independent of the other limbs: no ducking or retracting
 	duck = move_toward(duck, 0.0, dt * 3.0)

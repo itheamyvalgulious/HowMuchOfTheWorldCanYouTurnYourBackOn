@@ -243,7 +243,7 @@ func set_dormant_hidden(hide_it: bool) -> void:
 		if mi is Node3D and is_instance_valid(mi):
 			(mi as Node3D).visible = not hide_it
 	if plume_node != null and is_instance_valid(plume_node):
-		plume_node.visible = (not hide_it) and thruster_intensity > 0.015
+		plume_node.visible = (not hide_it) and state != State.ASSEMBLED and thruster_intensity > 0.015
 	_sync_streak_visibility()
 
 
@@ -252,11 +252,13 @@ func set_thruster_intensity(v: float) -> void:
 	if plume_mat:
 		plume_mat.set_shader_parameter("intensity", 1.35 * thruster_intensity)
 	if plume_node:
-		plume_node.visible = (not _dormant_hidden) and thruster_intensity > 0.015
+		plume_node.visible = (not _dormant_hidden) and state != State.ASSEMBLED and thruster_intensity > 0.015
 	_sync_streak_visibility()
 
 
 func _sync_streak_visibility() -> void:
+	if plume_node:
+		plume_node.visible = (not _dormant_hidden) and state != State.ASSEMBLED and thruster_intensity > 0.015
 	if streak_node:
 		streak_node.visible = (not _dormant_hidden) and thruster_intensity > 0.015 and state in [State.DISPERSING, State.REFORMING]
 
@@ -408,6 +410,8 @@ func begin_disperse(p_center: Vector3, p_spread: float, p_fly: float, p_stagger:
 		_orbit_phase[i] = _rng.randf() * TAU
 		_orbit_speed[i] = _rng.randf_range(0.05, 0.16) * (1.0 if _rng.randf() > 0.5 else -1.0)
 	state = State.DISPERSING
+	if plume_node != null:
+		plume_node.visible = true
 	eval_disperse(0.0)
 
 

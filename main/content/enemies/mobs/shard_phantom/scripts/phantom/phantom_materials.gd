@@ -21,12 +21,12 @@ const ENERGY_HOT := Color(1.0, 0.66, 0.34)
 const SIGNAL := Color(1.0, 0.13, 0.035)
 
 const TINTS := [
-	Color(0.018, 0.018, 0.022),   # near-black matte shell
-	Color(0.015, 0.015, 0.019),   # near-black matte shell
-	Color(0.011, 0.011, 0.014),   # darker graphite
-	Color(0.055, 0.004, 0.005),   # oxblood panel
-	Color(0.085, 0.011, 0.011),   # deep red
-	Color(0.105, 0.082, 0.076),   # warm graphite
+	Color("333b46"),   # 70% primary F-117 RAM charcoal-slate
+	Color("242a33"),   # deep radar-absorbent basalt graphite
+	Color("2d3540"),   # tactical stealth slate blade
+	Color("4c5562"),   # 10% subdued slate-ash tactical ID blade
+	Color("4c5562"),   # 10% subdued slate-ash tactical ID blade
+	Color("56606d"),   # CNC machined titanium structural blade
 ]
 
 static var _cache: Dictionary = {}
@@ -56,15 +56,16 @@ static func module() -> ShaderMaterial:
 		return m
 	m = ShaderMaterial.new()
 	m.shader = MODULE_SHADER
-	m.set_shader_parameter("base_color", Color(0.010, 0.010, 0.012))
+	m.set_shader_parameter("base_color", Color("333b46"))
 	m.set_shader_parameter("edge_color", ENERGY)
-	m.set_shader_parameter("metallic_value", 0.88)
-	m.set_shader_parameter("roughness_value", 0.54)
+	m.set_shader_parameter("metallic_value", 0.36)
+	m.set_shader_parameter("roughness_value", 0.56)
+	m.set_shader_parameter("edge_gain", 0.003)
 	return _keep("module", m)
 
 
 static func inner_shell() -> ShaderMaterial:
-	return _metal_frame("inner_shell", Color(0.014, 0.014, 0.017), 0.9, 0.58)
+	return _metal_frame("inner_shell", Color("0e1116"), 0.04, 0.90)
 
 
 static func seam() -> StandardMaterial3D:
@@ -72,12 +73,13 @@ static func seam() -> StandardMaterial3D:
 	if m != null:
 		return m
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.030, 0.010, 0.010)
+	# Superconducting phosphor-bronze / copper magnetic levitation coil rings
+	mat.albedo_color = Color(0.58, 0.38, 0.21)
 	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.10, 0.025)
-	mat.emission_energy_multiplier = 0.32
-	mat.metallic = 0.5
-	mat.roughness = 0.45
+	mat.emission = Color(0.17, 0.83, 0.75)
+	mat.emission_energy_multiplier = 0.12
+	mat.metallic = 0.90
+	mat.roughness = 0.28
 	return _keep("seam", mat)
 
 
@@ -97,15 +99,15 @@ static func _metal_frame(key: String, albedo: Color, metallic: float, rough: flo
 
 
 static func frame() -> ShaderMaterial:
-	return _metal_frame("frame", Color(0.016, 0.016, 0.019), 0.9, 0.56)
+	return _metal_frame("frame", Color("181d24"), 0.78, 0.40)
 
 
 static func frame_light() -> ShaderMaterial:
-	return _metal_frame("frame_light", Color(0.022, 0.022, 0.026), 0.9, 0.52)
+	return _metal_frame("frame_light", Color("2e3642"), 0.68, 0.42)
 
 
 static func trim() -> ShaderMaterial:
-	return _metal_frame("trim", Color(0.085, 0.084, 0.090), 0.92, 0.48)
+	return _metal_frame("trim", Color("687380"), 0.86, 0.28)
 
 
 static func dark_glass() -> StandardMaterial3D:
@@ -133,17 +135,18 @@ static func emissive(color: Color, energy := 4.0) -> StandardMaterial3D:
 
 static func head_optic() -> ShaderMaterial:
 	var m := MaxwellEye.duplicate() as ShaderMaterial
-	m.set_shader_parameter("alert", 0.0)
+	m.set_shader_parameter("intensity", 2.45)
+	m.set_shader_parameter("alert", 0.46)
 	return m
 
 
 static func emitter() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = EMITTER_SHADER
-	m.set_shader_parameter("housing", Color(0.012, 0.012, 0.014))
-	m.set_shader_parameter("rim_color", Color(1.0, 0.20, 0.04))
-	m.set_shader_parameter("core_color", Color(1.0, 0.60, 0.24))
-	m.set_shader_parameter("intensity", 2.3)
+	m.set_shader_parameter("housing", Color(0.052, 0.062, 0.078))
+	m.set_shader_parameter("rim_color", Color(0.17, 0.83, 0.75))
+	m.set_shader_parameter("core_color", Color(0.45, 0.90, 0.98))
+	m.set_shader_parameter("intensity", 0.75)
 	m.set_shader_parameter("charge", 0.0)
 	m.set_shader_parameter("seed", 0.71)
 	return m
@@ -207,8 +210,8 @@ static func assembly_ring() -> ShaderMaterial:
 static func ground_glow() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = GROUND_SHADER
-	m.set_shader_parameter("tint", Color(1.0, 0.115, 0.015))
-	m.set_shader_parameter("intensity", 0.45)
+	m.set_shader_parameter("tint", Color(0.17, 0.75, 0.85))
+	m.set_shader_parameter("intensity", 0.12)
 	return m
 
 

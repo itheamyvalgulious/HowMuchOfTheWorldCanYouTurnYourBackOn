@@ -59,23 +59,37 @@ static func _metal(k: String, albedo: Color, rough: float, edge: Color,
 
 
 static func hull() -> ShaderMaterial:
-	return _metal("hull", Color(0.014, 0.014, 0.018), 0.50,
-		Color(0.20, 0.21, 0.24), 0.26, 0.16, 0.30, 0.035, 0.025)
+	return _metal("hull", Color("353d47"), 0.58,
+		Color("c2cbd6"), 0.48, 0.24, 0.20, 0.032, 0.025, 0.36)
 
 
 static func hull_soft() -> ShaderMaterial:
-	return _metal("hull_soft", Color(0.023, 0.023, 0.028), 0.52,
-		Color(0.24, 0.25, 0.29), 0.22, 0.12, 0.22, 0.025, 0.02)
+	return _metal("hull_soft", Color("262d36"), 0.56,
+		Color("a6b1be"), 0.42, 0.22, 0.18, 0.028, 0.02, 0.42)
+
+
+static func ceramic_ash() -> ShaderMaterial:
+	return _metal("ceramic_ash", Color("48525f"), 0.56,
+		Color("9aa5b2"), 0.36, 0.18, 0.14, 0.024, 0.02, 0.28)
+
+
+static func copper() -> ShaderMaterial:
+	return _metal("copper", Color("9e6e3c"), 0.26,
+		Color("d8ab78"), 0.30, 0.34, 0.16, 0.012, 0.02, 0.86)
+
+
+static func teal_pin() -> StandardMaterial3D:
+	return emissive(Color(0.17, 0.83, 0.75), 0.28)
 
 
 static func steel() -> ShaderMaterial:
-	return _metal("steel", Color(0.075, 0.076, 0.086), 0.30,
-		Color(0.38, 0.40, 0.44), 0.30, 0.30, 0.20, 0.014, 0.012)
+	return _metal("steel", Color("66717e"), 0.28,
+		Color("d4dce6"), 0.42, 0.34, 0.18, 0.015, 0.015, 0.86)
 
 
 static func steel_dark() -> ShaderMaterial:
-	return _metal("steel_dark", Color(0.046, 0.046, 0.053), 0.36,
-		Color(0.34, 0.35, 0.39), 0.44, 0.34, 0.34, 0.03, 0.03)
+	return _metal("steel_dark", Color("1b2027"), 0.38,
+		Color("808b98"), 0.42, 0.32, 0.24, 0.020, 0.025, 0.78)
 
 
 static func red_plate() -> ShaderMaterial:
@@ -89,13 +103,13 @@ static func red_deep() -> ShaderMaterial:
 
 
 static func rod_metal() -> ShaderMaterial:
-	return _metal("rod", Color(0.028, 0.029, 0.035), 0.42,
-		Color(0.30, 0.31, 0.35), 0.35, 0.32, 0.30, 0.03, 0.02)
+	return _metal("rod", Color("2c343e"), 0.54,
+		Color("bac4d0"), 0.46, 0.30, 0.22, 0.020, 0.02, 0.42)
 
 
 static func ball_metal() -> ShaderMaterial:
-	return _metal("ball", Color(0.085, 0.087, 0.098), 0.32,
-		Color(0.52, 0.54, 0.60), 0.45, 0.40, 0.20, 0.015, 0.012)
+	return _metal("ball", Color("1c2128"), 0.38,
+		Color("98a3b0"), 0.44, 0.34, 0.18, 0.018, 0.015, 0.78)
 
 
 static func trim() -> ShaderMaterial:
@@ -129,9 +143,10 @@ static func rubber() -> StandardMaterial3D:
 	if _c.has("rubber"):
 		return _c["rubber"]
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.024, 0.023, 0.026)
-	m.metallic = 0.10
-	m.roughness = 0.86
+	m.albedo_color = Color(0.010, 0.012, 0.015)
+	m.metallic = 0.02
+	m.metallic_specular = 0.14
+	m.roughness = 0.92
 	m.resource_name = "rubber"
 	return _keep("rubber", m)
 
@@ -179,6 +194,8 @@ static func lens() -> ShaderMaterial:
 	if _c.has("lens"):
 		return _c["lens"]
 	var m := LENS.duplicate() as ShaderMaterial
+	m.set_shader_parameter("intensity", 2.45)
+	m.set_shader_parameter("alert", 0.45)
 	return _keep("lens", m)
 
 

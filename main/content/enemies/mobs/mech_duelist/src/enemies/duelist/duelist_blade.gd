@@ -45,11 +45,11 @@ static func body(length: float, width: float) -> ArrayMesh:
 
 
 static func channels(length: float, width: float) -> ArrayMesh:
-	return _face_strips(length, width, Vector2(0.24, 0.53), [Vector2(0.11, 0.15), Vector2(0.175, 0.80)])
+	return _face_strips(length, width, Vector2(0.18, 0.56), [Vector2(0.05, 0.14), Vector2(0.165, 0.86)])
 
 
 static func inlays(length: float, width: float) -> ArrayMesh:
-	return _face_strips(length, width, Vector2(-0.35, -0.11), [Vector2(0.23, 0.27), Vector2(0.295, 0.91)])
+	return _face_strips(length, width, Vector2(0.04, 0.12), [Vector2(0.06, 0.24)])
 
 
 static func charge_edge(length: float, width: float) -> ArrayMesh:

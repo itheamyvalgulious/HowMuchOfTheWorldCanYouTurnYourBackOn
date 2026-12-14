@@ -51,7 +51,7 @@ var head_scale := 1.0
 var frame_vis := 0.7
 var retract := 0.0
 var module_size := 0.10
-var module_gap := 0.018
+var module_gap := 0.024
 
 var _rng := RandomNumberGenerator.new()
 
@@ -206,26 +206,34 @@ func _build_frame() -> void:
 		PM.frame(), Vector3(0, -0.020, -0.092), Vector3(-8, 0, 0), "BackPelvis")
 	_part(backpelvis, "blob")
 
-	# ---- inner shell (dark under-suit so module gaps read as seams, not voids)
+	# ---- Dark Matte-Black Recessed Under-Spine (tapered athletic wasp-waist — no grey inner chest box!)
 	var shel := PM.inner_shell()
-	var chest_shell := _mi(ch, MK.prism(8, 0.130, 0.150, 0.265, PI / 8.0), shel, Vector3(0, 0.085, -0.005))
-	chest_shell.scale = Vector3(1.0, 1.0, 0.72)
+	var chest_shell := _mi(ch, MK.prism(16, 0.092, 0.112, 0.235, 0.0), shel, Vector3(0, 0.092, -0.012))
+	chest_shell.scale = Vector3(1.0, 1.0, 0.66)
 	_part(chest_shell, "blob")
-	var ab_shell := _mi(sp, MK.prism(8, 0.085, 0.095, 0.135, PI / 8.0), shel, Vector3(0, 0.062, 0.0))
-	ab_shell.scale = Vector3(1.0, 1.0, 0.78)
+	var ab_shell := _mi(sp, MK.prism(16, 0.064, 0.072, 0.130, 0.0), shel, Vector3(0, 0.062, -0.006))
+	ab_shell.scale = Vector3(1.0, 1.0, 0.72)
 	_part(ab_shell, "blob")
-	var pelvis_shell := _mi(p, MK.prism(8, 0.122, 0.105, 0.185, PI / 8.0), shel, Vector3(0, -0.018, 0.0))
-	pelvis_shell.scale = Vector3(1.0, 1.0, 0.76)
+	var pelvis_shell := _mi(p, MK.prism(16, 0.098, 0.084, 0.165, 0.0), shel, Vector3(0, -0.018, -0.004))
+	pelvis_shell.scale = Vector3(1.0, 1.0, 0.72)
 	_part(pelvis_shell, "blob")
 
-	# ---- chest frame
-	_part(_mi(ch, MK.prism(8, 0.075, 0.095, 0.23, PI / 8.0), f, Vector3(0, 0.10, -0.005)), "blob")
-	# sternum block + energy slit
-	_part(_mi(ch, PK.extrude_poly(PK.plate_poly(0.105, 0.20, 0.72, 0.55, 0.16), 0.035, 0.008),
-		fl, Vector3(0, 0.105, 0.088), Vector3(-5, 0, 0)), "blob")
-	core_mat = PM.emissive(Color(1.0, 0.16, 0.035), 0.75)
-	_part(_mi(ch, MK.plate(0.010, 0.100, 0.012, 0.002), core_mat,
-		Vector3(0, 0.09, 0.096), Vector3(-5, 0, 0)), "blob")
+	# ---- Biomechanical Ribcage Truss + Recessed Magnetic Reactor Core (replaces grey box & 3 brass bars!)
+	_part(_mi(ch, MK.ring(0.034, 0.058, 0.026, 28, 0.004), tr, Vector3(0, 0.102, 0.068), Vector3(90, 0, 0)), "blob")
+	_part(_mi(ch, MK.ring(0.022, 0.035, 0.020, 24, 0.003), PM.seam(), Vector3(0, 0.102, 0.074), Vector3(90, 0, 0)), "blob")
+	for rib_i in 4:
+		var ry := 0.025 + float(rib_i) * 0.045
+		var rw := 0.102 + float(rib_i) * 0.016
+		for side_r: float in [-1.0, 1.0]:
+			_beam(ch, Vector3(side_r * 0.038, ry + 0.012, 0.066), Vector3(side_r * rw, ry - 0.008, 0.018), 0.018, 0.014, f)
+	for rail_s: float in [-1.0, 1.0]:
+		_beam(ch, Vector3(rail_s * 0.042, -0.015, 0.064), Vector3(rail_s * 0.068, 0.185, 0.072), 0.020, 0.016, f)
+	core_mat = PM.emissive(Color(0.95, 0.36, 0.08), 0.35)
+	_part(_mi(ch, MK.plate(0.008, 0.072, 0.010, 0.002), core_mat,
+		Vector3(0, 0.102, 0.076), Vector3(-5, 0, 0)), "blob")
+	for sp_c in 4:
+		var spy := 0.015 + float(sp_c) * 0.032
+		_part(_mi(sp, MK.ring(0.056, 0.076, 0.012, 24, 0.002), PM.seam() if sp_c % 2 == 0 else tr, Vector3(0, spy, -0.004), Vector3(6, 0, 0)), "blob")
 	# clavicle rods
 	for side in [1.0, -1.0]:
 		# rib rods down the side
@@ -280,7 +288,11 @@ func _build_frame() -> void:
 			Vector3(0, -UPPER * 0.5, 0)), "rodY")
 		_part(_mi(sh, MK.prism(8, 0.022, 0.020, UPPER - 0.02, PI / 8.0), f,
 			Vector3(0, -UPPER * 0.5, 0)), "rodY")
-		_part(_mi(sh, MK.prism(8, 0.048, 0.036, 0.046, 0), fl, Vector3(0, -0.008, 0)), "blob")
+		var sh_s := 1.0 if tag == "L" else -1.0
+		_part(_mi(sh, MK.prism(16, 0.044, 0.038, 0.058, 0.0), fl, Vector3(0, -0.012, 0)), "blob")
+		_part(_mi(sh, MK.ring(0.032, 0.052, 0.018, 24, 0.003), tr, Vector3(-sh_s * 0.012, -0.004, 0), Vector3(0, 0, sh_s * 38.0)), "blob")
+		_part(_mi(sh, MK.ring(0.028, 0.045, 0.012, 24, 0.002), PM.seam(), Vector3(0, -0.028, 0)), "blob")
+		_beam(ch, Vector3(sh_s * 0.095, 0.175, 0.015), Vector3(sh_s * (shoulder_x - 0.015), SHOULDER_Y + 0.005, 0.005), 0.032, 0.028, fl)
 		_part(_mi(el, MK.disc(0.033, 0.054, 14, 0.006), tr, Vector3(0, 0, 0), Vector3(90, 0, 0)), "blob")
 		_part(_mi(el, MK.prism(8, 0.026, 0.023, FORE - 0.04, PI / 8.0), shm,
 			Vector3(0, -FORE * 0.5, 0)), "rodY")
@@ -309,11 +321,10 @@ func _build_frame() -> void:
 		_part(_mi(kn, MK.prism(8, 0.020, 0.017, SHIN - 0.045, PI / 8.0), f,
 			Vector3(0, -SHIN * 0.5, 0)), "rodY")
 		_part(_mi(an, MK.disc(0.026, 0.044, 12, 0.005), fl, Vector3(0, 0, 0), Vector3(0, 0, 90)), "blob")
-		# foot blade (down + forward) and heel spur
-		_beam(an, Vector3(0, 0, 0), Vector3(0, -0.135, 0.120), 0.104, 0.062, shm)
-		_beam(an, Vector3(0, -0.006, -0.004), Vector3(0, -0.078, -0.090), 0.052, 0.034, fl)
-		# toe claw on the toe joint
-		_beam(to, Vector3(0, 0, 0), Vector3(0, -0.088, 0.060), 0.070, 0.044, tr)
+		# Tapered Hover Vector-Thruster Talons & Titanium Stabilizer Vanes
+		_beam(an, Vector3(0, 0, 0), Vector3(0, -0.145, 0.085), 0.082, 0.048, fl)
+		_beam(an, Vector3(0, -0.008, -0.006), Vector3(0, -0.105, -0.075), 0.048, 0.030, tr)
+		_beam(to, Vector3(0, 0, 0), Vector3(0, -0.112, 0.038), 0.052, 0.032, tr)
 		_part(_mi(an, MK.prism(8, 0.024, 0.020, 0.012, 0), PM.seam(),
 			Vector3(0, -0.02, 0.035), Vector3(70, 0, 0)), "blob")
 
@@ -331,14 +342,17 @@ func _build_frame() -> void:
 		var kn: Node3D = joints["Knee_" + tag]
 		_add_vent(kn, Vector3(0.060 * side, -0.200, -0.040), Vector3(0.66 * side, -0.60, -0.45), 0.021, 0.31 + side * 0.1, plume_mesh, vent_mat)
 		var an: Node3D = joints["Ankle_" + tag]
-		_add_hover(an, Vector3(0.0, -0.146, 0.030), Vector3(0.02 * side, -1.0, 0.03), 0.040, 0.140, 0.61 + side * 0.1)
+		# Annular magnetic vector-deflector ring + 3 stabilizer vanes (replaces cheap cyan cone flame!)
+		_part(_mi(an, MK.ring(0.038, 0.062, 0.016, 24, 0.003), tr, Vector3(0.0, -0.115, 0.022), Vector3(8, 0, 0)), "blob")
+		_part(_mi(an, MK.ring(0.026, 0.038, 0.010, 20, 0.002), PM.seam(), Vector3(0.0, -0.122, 0.022), Vector3(8, 0, 0)), "blob")
+		_add_hover(an, Vector3(0.0, -0.128, 0.024), Vector3(0.02 * side, -1.0, 0.03), 0.022, 0.032, 0.61 + side * 0.1)
 	# main lift jets on the back (down/outward), plus small rear-calf jets
-	_add_hover(ch, Vector3(0.105, 0.010, -0.118), Vector3(0.30, -0.86, -0.42), 0.052, 0.190, 0.71)
-	_add_hover(ch, Vector3(-0.105, 0.010, -0.118), Vector3(-0.30, -0.86, -0.42), 0.052, 0.190, 0.73)
+	_add_hover(ch, Vector3(0.105, 0.010, -0.118), Vector3(0.30, -0.86, -0.42), 0.026, 0.045, 0.71)
+	_add_hover(ch, Vector3(-0.105, 0.010, -0.118), Vector3(-0.30, -0.86, -0.42), 0.026, 0.045, 0.73)
 	for side in [1.0, -1.0]:
 		var tag2 := "L" if side > 0 else "R"
 		var kn2: Node3D = joints["Knee_" + tag2]
-		_add_hover(kn2, Vector3(0.030 * side, -0.300, -0.050), Vector3(0.16 * side, -0.92, -0.36), 0.028, 0.090, 0.81 + side * 0.1)
+		_add_hover(kn2, Vector3(0.030 * side, -0.300, -0.050), Vector3(0.16 * side, -0.92, -0.36), 0.018, 0.028, 0.81 + side * 0.1)
 
 	# hip attitude jets
 	_add_vent(p, Vector3(0.135, 0.010, -0.070), Vector3(0.60, 0.05, -0.80), 0.018, 0.51, plume_mesh, vent_mat)
@@ -360,9 +374,9 @@ func _add_hover(parent: Node3D, pos: Vector3, dir: Vector3, w: float, length: fl
 	var mesh := PK.plume_cross(1.0, 1.0)
 	if hover_mat == null:
 		hover_mat = PM.vent()
-		hover_mat.set_shader_parameter("hot_color", Color(1.0, 0.82, 0.55))
-		hover_mat.set_shader_parameter("flame_color", Color(1.0, 0.14, 0.02))
-		hover_mat.set_shader_parameter("intensity", 3.8)
+		hover_mat.set_shader_parameter("hot_color", Color(0.75, 0.95, 1.0))
+		hover_mat.set_shader_parameter("flame_color", Color(0.16, 0.72, 0.88))
+		hover_mat.set_shader_parameter("intensity", 1.15)
 	var plume := MeshInstance3D.new()
 	plume.name = "HoverPlume"
 	plume.mesh = mesh
@@ -382,7 +396,7 @@ func _add_hover(parent: Node3D, pos: Vector3, dir: Vector3, w: float, length: fl
 	frame_parts.append({"node": housing, "kind": "blob", "base": housing.scale})
 	var lip := MeshInstance3D.new()
 	lip.mesh = MK.ring(w * 0.20, w * 0.46, w * 0.22, 16, 0.002)
-	lip.material_override = PM.emissive(Color(1.0, 0.20, 0.03), 3.0)
+	lip.material_override = PM.emissive(Color(0.17, 0.83, 0.75), 0.65)
 	lip.transform = Transform3D(Basis(Quaternion(Vector3.UP, d)), pos)
 	lip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(lip)
@@ -394,6 +408,7 @@ func _add_vent(parent: Node3D, pos: Vector3, dir: Vector3, w: float, seed_v: flo
 	var b := Basis.looking_at(dir.normalized(), Vector3.UP)
 	var mi := MeshInstance3D.new()
 	mi.name = "VentPlume"
+	mi.visible = false
 	mi.mesh = mesh
 	mi.material_override = mat
 	mi.top_level = false
@@ -402,18 +417,12 @@ func _add_vent(parent: Node3D, pos: Vector3, dir: Vector3, w: float, seed_v: flo
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	frame_parts.append({"node": mi, "kind": "blob", "base": mi.scale})
+	# Flush micro-thruster port (eliminates floating grey/orange cones outside joints!)
 	var noz := MeshInstance3D.new()
-	noz.mesh = MK.ring(w * 0.30, w * 0.62, w * 0.34, 16, 0.002)
-	noz.material_override = PM.seam()
+	noz.mesh = MK.ring(w * 0.16, w * 0.32, w * 0.14, 14, 0.001)
+	noz.material_override = PM.frame()
 	var nb := Basis(Quaternion(Vector3.UP, dir.normalized()))
-	noz.transform = Transform3D(nb, pos + dir.normalized() * 0.002)
-	var housing := MeshInstance3D.new()
-	housing.mesh = MK.prism(8, w * 0.78, w * 0.55, w * 1.6, 0.0)
-	housing.material_override = PM.frame()
-	housing.transform = Transform3D(nb * Basis(Vector3.RIGHT, PI * 0.5), pos - dir.normalized() * w * 0.7)
-	housing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(housing)
-	frame_parts.append({"node": housing, "kind": "blob", "base": housing.scale})
+	noz.transform = Transform3D(nb, pos * 0.78)
 	noz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(noz)
 	frame_parts.append({"node": noz, "kind": "blob", "base": noz.scale})
@@ -432,7 +441,7 @@ func _build_hand(wr: Node3D, tag: String) -> void:
 	# emitter ring + iris on the palm face
 	_part(_mi(wr, MK.ring(0.0155, 0.027, 0.007, 28, 0.002), f,
 		Vector3(0, -0.046, 0.016), Vector3(90, 0, 0)), "blob")
-	_part(_mi(wr, MK.ring(0.0115, 0.0145, 0.005, 24, 0.001), PM.emissive(PM.ENERGY, 5.0),
+	_part(_mi(wr, MK.ring(0.0115, 0.0145, 0.005, 24, 0.001), PM.emissive(Color(0.17, 0.83, 0.75), 0.65),
 		Vector3(0, -0.046, 0.0195), Vector3(90, 0, 0)), "blob")
 	emitter_mat = PM.emitter()
 	var iris := _mi(wr, MK.dome(0.0165, 0.005, 24, 8), emitter_mat,
@@ -443,9 +452,25 @@ func _build_hand(wr: Node3D, tag: String) -> void:
 		Vector3(0, -0.082, 0.0), Vector3(0, 0, 90)), "rod")
 	# finger claw on the finger joint
 	var fj: Node3D = wr.get_node("Finger_" + tag)
-	for i in 3:
-		var x := (float(i) - 1.0) * 0.018
-		_beam(fj, Vector3(x, 0, 0.008), Vector3(x * 1.25, -0.058, 0.030), 0.011, 0.009, fl)
+	var side_s := 1.0 if tag == "L" else -1.0
+	for i in 4:
+		var x := (float(i) - 1.5) * 0.0185
+		var flen := 1.08 if (i == 1 or i == 2) else 0.94
+		var k1 := Vector3(x, 0.004, 0.010)
+		var k2 := Vector3(x * 1.14, -0.048 * flen, 0.034)
+		var k3 := Vector3(x * 1.06, -0.092 * flen, 0.022)
+		var k4 := Vector3(x * 0.94, -0.118 * flen, -0.004)
+		_part(_mi(fj, MK.disc(0.0075, 0.014, 12, 0.002), f, k1, Vector3(0, 0, 90)), "blob")
+		_beam(fj, k1, k2, 0.017, 0.012, fl)
+		_part(_mi(fj, MK.disc(0.0065, 0.012, 12, 0.002), tr, k2, Vector3(0, 0, 90)), "blob")
+		_beam(fj, k2, k3, 0.013, 0.009, f)
+		_beam(fj, k3, k4, 0.009, 0.006, tr)
+	# Opposing articulated predatory thumb talon
+	var th1 := Vector3(side_s * 0.034, 0.024, 0.014)
+	var th2 := Vector3(side_s * 0.044, -0.028, 0.038)
+	var th3 := Vector3(side_s * 0.028, -0.062, 0.028)
+	_beam(fj, th1, th2, 0.016, 0.011, fl)
+	_beam(fj, th2, th3, 0.011, 0.007, tr)
 
 
 func _build_head_optic() -> void:
@@ -474,7 +499,13 @@ func _build_head_optic() -> void:
 	var aperture := _mi(hd, MK.ring(0.049, 0.060, 0.007, 40, 0.001), PM.trim(),
 		Vector3(0, 0.092, 0.084), Vector3(90, 0, 0), "Aperture")
 	frame_parts.append({"node": aperture, "kind": "blob", "base": aperture.scale})
-	var iris_rim := _mi(hd, MK.ring(0.0615, 0.0655, 0.004, 44, 0.001), PM.emissive(Color(1.0, 0.18, 0.03), 1.6),
+	for ir_i in 8:
+		var ia := TAU * float(ir_i) / 8.0
+		var leaf := _mi(hd, MK.plate(0.026, 0.013, 0.004, 0.001), PM.frame(),
+			Vector3(cos(ia) * 0.048, 0.092 + sin(ia) * 0.048, 0.081),
+			Vector3(8.0, 0.0, rad_to_deg(ia) - 58.0))
+		frame_parts.append({"node": leaf, "kind": "blob", "base": leaf.scale})
+	var iris_rim := _mi(hd, MK.ring(0.0615, 0.0665, 0.006, 44, 0.001), PM.seam(),
 		Vector3(0, 0.092, 0.079), Vector3(90, 0, 0), "IrisRim")
 	frame_parts.append({"node": iris_rim, "kind": "blob", "base": iris_rim.scale})
 	# hood over the optic + lower housing lip
@@ -574,7 +605,7 @@ func _band(joint: String, y: float, rx: float, rzf: float, rzb: float,
 			tint = tint_b
 		var sd := 11.0 + float(adeg) * 1.7 + float(int(prio * 100.0))
 		_pair(joint, pos, nrm, Vector3.UP, w, h, 0.020, -1, tint, prio, sd,
-			sin(sd * 7.13) * 6.5, cos(sd * 3.71) * 5.0, edge)
+			sin(sd * 7.13) * 4.0, -6.0 + cos(sd * 3.71) * 2.5, edge)
 
 
 func _limb_ring(joint: String, joint_r: String, y: float, radius: float, items: Array,
@@ -596,57 +627,73 @@ func _limb_ring(joint: String, joint_r: String, y: float, radius: float, items: 
 ## assembled limb reads as a solid tiled column, not a bare rod.
 func _tube(joint: String, joint_r: String, y0: float, y1: float,
 		r0: float, r1: float, rows: int, cols: int, prio: float, seed_base: float,
-		gap := 0.015, off := 0.004) -> void:
+		gap := 0.015, off := 0.005) -> void:
 	var gapk := 1.0 + (module_gap - 0.018) * 10.0
-	var gp := clampf(gap * gapk, 0.008, 0.030)
+	var gp := clampf(gap * gapk, 0.008, 0.028)
 	for row in rows:
 		var t := (float(row) + 0.5) / float(rows)
 		var y := lerpf(y0, y1, t)
 		var r := lerpf(r0, r1, t)
-		var ph := absf(y1 - y0) / float(rows) - gp
-		var pw := TAU * r / float(cols) - gp
+		var ph := (absf(y1 - y0) / float(rows)) * 1.18 - gp * 0.4
+		var pw := (TAU * r / float(cols)) * 0.96 - gp * 0.4
+		# Staggered helical scale offset + shingle overlap pitch breaks vertical brick columns!
+		var row_twist := (0.52 if (row % 2 == 1) else 0.08)
 		for col in cols:
-			var a := TAU * float(col) / float(cols)
+			var a := TAU * (float(col) + row_twist) / float(cols)
 			var nrm := Vector3(sin(a), 0.0, cos(a))
-			var pos := nrm * (r + off) + Vector3(0, y, 0)
+			var pos := nrm * (r + off + float(row % 2) * 0.004) + Vector3(0, y, 0)
 			var sd := seed_base + row * 13.0 + col * 7.3
-			_pair(joint, pos, nrm, Vector3.UP, pw, ph, 0.020, -1, -1,
+			var m_pick := 1 if (col == 0) else (2 if (row % 2 == 0) else 3)
+			_pair(joint, pos, nrm, Vector3.UP, pw, ph, 0.016, m_pick, -1,
 				prio + row * 0.03 + col * 0.008, sd,
-				sin(sd * 4.13) * 3.4, cos(sd * 2.71) * 2.4, 0.45, 0.0, joint_r)
+				11.0 * (1.0 if row % 2 == 0 else -1.0), -11.0, 0.48, 0.0, joint_r)
 
 
 func _generate_slots() -> void:
-	# ================================================================ chest
-	# two solid tile bands; the centre seam carries the sternum signal
-	_band("Chest", 0.012, 0.135, 0.105, 0.095,
-		[[17.0, 0.120], [78.0, 0.118], [148.0, 0.132]], 0.112, 0.03, -1, -1, 0.5)
-	_band("Chest", 0.140, 0.170, 0.118, 0.100,
-		[[31.0, 0.140], [86.0, 0.134], [144.0, 0.140]], 0.100, 0.04, -1, -1, 0.5)
+	# ================================================================ chest (Swept V-Chevron Armored Core / F-117 Stealth Wing Plates — ZERO 2x3 rectangular grid!)
+	_pair("Chest", Vector3(0.084, 0.148, 0.104), Vector3(0.42, 0.16, 0.89), Vector3.UP,
+		0.118, 0.138, 0.018, 2, 0, 0.025, 11.2, -24.0, -14.0, 0.55)
+	_pair("Chest", Vector3(0.156, 0.156, 0.028), Vector3(0.92, 0.18, 0.34), Vector3.UP,
+		0.108, 0.136, 0.018, 1, 3, 0.030, 14.7, -18.0, -12.0, 0.50)
+	_pair("Chest", Vector3(0.098, 0.135, -0.096), Vector3(0.48, 0.12, -0.87), Vector3.UP,
+		0.116, 0.142, 0.018, 2, 1, 0.035, 18.3, 18.0, -12.0, 0.45)
+	_pair("Chest", Vector3(0.072, 0.032, 0.092), Vector3(0.48, -0.14, 0.86), Vector3.UP,
+		0.096, 0.116, 0.016, 1, 1, 0.038, 22.1, -28.0, -10.0, 0.50)
+	_pair("Chest", Vector3(0.132, 0.042, 0.008), Vector3(0.96, -0.10, 0.22), Vector3.UP,
+		0.092, 0.118, 0.016, 3, 0, 0.040, 25.9, -16.0, -8.0, 0.45)
+	_pair("Chest", Vector3(0.084, 0.036, -0.088), Vector3(0.46, -0.08, -0.88), Vector3.UP,
+		0.098, 0.118, 0.016, 2, 0, 0.042, 29.4, 20.0, -10.0, 0.45)
 
-	# ================================================================ abdomen
-	_band("Spine", 0.062, 0.108, 0.088, 0.078,
-		[[34.0, 0.090], [100.0, 0.086]], 0.098, 0.045, -1, -1, 0.4)
+	# ================================================================ tapered wasp-waist flank blades
+	_pair("Spine", Vector3(0.092, 0.064, 0.042), Vector3(0.84, 0.05, 0.54), Vector3.UP,
+		0.076, 0.108, 0.015, 1, 1, 0.045, 33.1, -22.0, -10.0, 0.45)
+	_pair("Spine", Vector3(0.078, 0.062, -0.064), Vector3(0.72, 0.04, -0.69), Vector3.UP,
+		0.078, 0.104, 0.015, 3, 0, 0.047, 36.8, 18.0, -8.0, 0.42)
 
-	# ================================================================ pelvis
-	_band("Pelvis", -0.022, 0.135, 0.100, 0.090,
-		[[28.0, 0.120], [88.0, 0.118], [150.0, 0.112]], 0.095, 0.05, -1, -1, 0.4)
+	# ================================================================ pelvis swept stealth tassets & hip fins
+	_pair("Pelvis", Vector3(0.072, -0.016, 0.094), Vector3(0.46, -0.14, 0.88), Vector3.UP,
+		0.094, 0.124, 0.017, 1, 0, 0.050, 41.2, -20.0, -14.0, 0.50)
+	_pair("Pelvis", Vector3(0.142, -0.012, 0.006), Vector3(0.96, 0.12, 0.20), Vector3.UP,
+		0.098, 0.136, 0.018, 2, 1, 0.052, 44.6, -14.0, -16.0, 0.48)
+	_pair("Pelvis", Vector3(0.082, -0.020, -0.088), Vector3(0.52, -0.10, -0.85), Vector3.UP,
+		0.094, 0.122, 0.017, 1, 0, 0.054, 48.3, 18.0, -12.0, 0.44)
 
-	# ================================================================ head
+	# ================================================================ head (Sleek Multi-Faceted Stealth Predator Visor Helmet)
 	var hd := "Head"
 	var sp := head_scale
 	var hs := func(v: Vector3) -> Vector3: return v * sp
-	_pair(hd, hs.call(Vector3(0.045, 0.172, 0.045)), Vector3(0.30, 0.62, 0.72), Vector3.UP,
-		0.056, 0.042, 0.017, 0, 0, 0.012, 3.1, 7.0, -12.0, 0.9, 0.0)
-	_pair(hd, hs.call(Vector3(0.096, 0.100, -0.005)), Vector3(0.98, 0.12, 0.14), Vector3.UP,
-		0.040, 0.116, 0.019, 1, 1, 0.016, 5.3, 0.0, -6.0, 0.65, 0.0)
-	_pair(hd, hs.call(Vector3(0.088, 0.030, 0.020)), Vector3(0.90, -0.20, 0.38), Vector3.UP,
-		0.048, 0.082, 0.017, 2, 0, 0.020, 7.9, -10.0, 0.0, 0.55, 0.0)
-	_pair(hd, hs.call(Vector3(0.048, 0.100, -0.076)), Vector3(0.40, 0.12, -0.91), Vector3.UP,
-		0.068, 0.098, 0.019, 0, 0, 0.019, 9.7, 0.0, 0.0, 0.45, 0.0)
-	_pair(hd, hs.call(Vector3(0.030, 0.172, -0.020)), Vector3(0.30, 0.93, 0.22), Vector3.UP,
-		0.050, 0.052, 0.015, 2, 3, 0.024, 13.3, 12.0, 0.0, 0.85, 0.0)
+	_pair(hd, hs.call(Vector3(0.044, 0.178, 0.048)), Vector3(0.32, 0.82, 0.48), Vector3.FORWARD,
+		0.068, 0.086, 0.014, 1, 0, 0.012, 3.1, -18.0, -12.0, 0.9, 0.0)
+	_pair(hd, hs.call(Vector3(0.098, 0.106, 0.016)), Vector3(0.94, 0.14, 0.30), Vector3.UP,
+		0.064, 0.134, 0.015, 1, 1, 0.016, 5.3, -16.0, -8.0, 0.65, 0.0)
+	_pair(hd, hs.call(Vector3(0.086, 0.028, 0.044)), Vector3(0.82, -0.34, 0.46), Vector3.UP,
+		0.054, 0.092, 0.014, 3, 0, 0.020, 7.9, -22.0, 8.0, 0.55, 0.0)
+	_pair(hd, hs.call(Vector3(0.054, 0.108, -0.082)), Vector3(0.44, 0.16, -0.88), Vector3.UP,
+		0.068, 0.118, 0.015, 2, 0, 0.019, 9.7, 14.0, -10.0, 0.45, 0.0)
+	_pair(hd, hs.call(Vector3(0.040, 0.184, -0.036)), Vector3(0.28, 0.92, -0.26), Vector3.BACK,
+		0.056, 0.088, 0.014, 1, 3, 0.024, 13.3, 12.0, -14.0, 0.85, 0.0)
 
-	# ================================================================ arms
+	# ================================================================ arms (Flared Swept Shoulder Spaulder Wings + Helical Blade Scales)
 	var g := limb_girth
 	var shL := "Shoulder_L"
 	var shR := "Shoulder_R"
@@ -654,22 +701,27 @@ func _generate_slots() -> void:
 	var elR := "Elbow_R"
 	var wrL := "Wrist_L"
 	var wrR := "Wrist_R"
-	# upper arm / forearm: 3-sided tiled tubes
-	_tube(shL, shR, -0.055, -0.248, 0.046 * g, 0.041 * g, 2, 3, 0.10, 21.0, 0.014)
-	_tube(elL, elR, -0.012, -0.228, 0.041 * g, 0.035 * g, 2, 3, 0.17, 37.0, 0.013)
-	# hand plate
-	_pair(wrL, Vector3(0.0, -0.040, -0.020), Vector3(0.0, 0.2, -0.98), Vector3.UP,
-		0.052, 0.064, 0.015, 1, 1, 0.16, 43.0, 0.0, 0.0, 0.7, 0.0, wrR)
+	# Flared Armored Core swept shoulder spaulder wing-fin covering shoulder joint!
+	_pair(shL, Vector3(0.056, -0.018, 0.010), Vector3(0.92, 0.36, 0.14), Vector3.UP,
+		0.088, 0.148, 0.017, 1, 0, 0.065, 19.4, -14.0, -18.0, 0.60, 0.0, shR)
+	_tube(shL, shR, -0.068, -0.244, 0.045 * g, 0.039 * g, 2, 3, 0.10, 21.0, 0.012)
+	_tube(elL, elR, -0.016, -0.224, 0.041 * g, 0.033 * g, 2, 3, 0.17, 37.0, 0.012)
+	# Swept forearm blade fin + hand gauntlet shield
+	_pair(wrL, Vector3(0.0, -0.042, -0.022), Vector3(0.0, 0.18, -0.98), Vector3.UP,
+		0.056, 0.088, 0.015, 1, 1, 0.16, 43.0, 0.0, -8.0, 0.7, 0.0, wrR)
 
-	# ================================================================ legs
+	# ================================================================ legs (Helical Overlapping Stealth Scales + Sharp Swept Knee-Guard Blades)
 	var hipL := "Hip_L"
 	var hipR := "Hip_R"
 	var knL := "Knee_L"
 	var knR := "Knee_R"
 	var anL := "Ankle_L"
 	var anR := "Ankle_R"
-	_tube(hipL, hipR, -0.018, -0.322, 0.072 * g, 0.056 * g, 2, 3, 0.10, 51.0, 0.015)
-	_tube(knL, knR, -0.010, -0.410, 0.056 * g, 0.036 * g, 3, 3, 0.16, 61.0, 0.015)
+	_tube(hipL, hipR, -0.022, -0.318, 0.070 * g, 0.054 * g, 2, 3, 0.10, 51.0, 0.013)
+	# Sharp protruding stealth knee-spike blade
+	_pair(knL, Vector3(0.0, 0.016, 0.068), Vector3(0.0, 0.24, 0.97), Vector3.UP,
+		0.074, 0.142, 0.017, 1, 3, 0.14, 58.5, 0.0, -16.0, 0.62, 0.0, knR)
+	_tube(knL, knR, -0.024, -0.405, 0.054 * g, 0.035 * g, 3, 3, 0.16, 61.0, 0.013)
 	# foot plates (ankle space; foot points down/forward)
 	_pair(anL, Vector3(0.0, -0.058, 0.052), Vector3(0.0, 0.52, 0.85), Vector3.UP,
 		0.098, 0.125, 0.020, 1, 1, 0.12, 73.0, 0.0, 0.0, 0.6, 0.0, anR)
@@ -837,6 +889,10 @@ func set_hover_power(v: float) -> void:
 func set_thruster_intensity(v: float) -> void:
 	if vent_mat:
 		vent_mat.set_shader_parameter("intensity", 3.4 * clampf(v, 0.0, 3.0))
+	for e in frame_parts:
+		var n = e["node"]
+		if n is MeshInstance3D and is_instance_valid(n) and n.name == "VentPlume":
+			n.visible = v > 1.15
 
 
 func set_retract(v: float) -> void:

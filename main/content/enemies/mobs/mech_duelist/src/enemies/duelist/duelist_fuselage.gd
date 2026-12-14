@@ -1,5 +1,7 @@
 extends RefCounted
 ## Carapace and frame for the helmet, chest and pelvis.
+## Upgraded with smooth subdivided stamped-titanium cranium dome, machined sternum louvers,
+## clavicle bridge armor, and dark recessed auxiliary rangefinder pinhole.
 
 const MeshKit = preload("res://src/vesper/mesh_kit.gd")
 const Shell = preload("res://src/enemies/duelist/duelist_shell.gd")
@@ -8,55 +10,75 @@ const Casing = preload("res://src/enemies/duelist/duelist_casing.gd")
 const Armor = preload("res://src/enemies/duelist/duelist_armor.gd")
 
 
+static func _subdivide_helmet_levels(levels: Array[PackedVector3Array]) -> Array[PackedVector3Array]:
+	var out: Array[PackedVector3Array] = []
+	var n := levels.size()
+	for i in range(n - 1):
+		var l0 := levels[maxi(i - 1, 0)]
+		var l1 := levels[i]
+		var l2 := levels[i + 1]
+		var l3 := levels[mini(i + 2, n - 1)]
+		out.append(l1)
+		if i >= 3:
+			var mid := PackedVector3Array()
+			for k in l1.size():
+				var p := 0.5 * (l1[k] + l2[k]) + 0.0625 * ((l1[k] - l0[k]) + (l2[k] - l3[k]))
+				mid.append(p)
+			out.append(mid)
+	out.append(levels[n - 1])
+	return out
+
+
 static func helmet(head: Node3D, mat: Dictionary) -> void:
-	# Each half-profile runs from the forward keel to the nape. Matching corners
-	# form continuous facets across the crown, temple and tapered lower face.
-	var contours: Array[PackedVector3Array] = [
+	var raw_contours: Array[PackedVector3Array] = [
 		PackedVector3Array([
-			Vector3(0, 0.032, -0.195), Vector3(0.064, 0.042, -0.175), Vector3(0.091, 0.064, -0.061),
-			Vector3(0.077, 0.092, 0.084), Vector3(0, 0.108, 0.141),
+			Vector3(0, 0.032, -0.195), Vector3(0.068, 0.042, -0.175), Vector3(0.098, 0.064, -0.061),
+			Vector3(0.084, 0.092, 0.084), Vector3(0, 0.108, 0.141),
 		]),
 		PackedVector3Array([
-			Vector3(0, 0.077, -0.239), Vector3(0.089, 0.099, -0.208), Vector3(0.129, 0.132, -0.054),
-			Vector3(0.112, 0.135, 0.125), Vector3(0, 0.142, 0.181),
+			Vector3(0, 0.077, -0.236), Vector3(0.092, 0.099, -0.206), Vector3(0.134, 0.132, -0.054),
+			Vector3(0.116, 0.135, 0.125), Vector3(0, 0.142, 0.181),
 		]),
 		PackedVector3Array([
-			Vector3(0, 0.159, -0.269), Vector3(0.103, 0.176, -0.224), Vector3(0.176, 0.194, -0.079),
-			Vector3(0.145, 0.205, 0.145), Vector3(0, 0.208, 0.221),
+			Vector3(0, 0.159, -0.264), Vector3(0.106, 0.176, -0.222), Vector3(0.178, 0.194, -0.079),
+			Vector3(0.148, 0.205, 0.145), Vector3(0, 0.208, 0.221),
 		]),
 		PackedVector3Array([
-			Vector3(0, 0.258, -0.276), Vector3(0.109, 0.263, -0.243), Vector3(0.192, 0.278, -0.097),
-			Vector3(0.161, 0.273, 0.161), Vector3(0, 0.274, 0.235),
+			Vector3(0, 0.258, -0.272), Vector3(0.112, 0.263, -0.240), Vector3(0.194, 0.278, -0.097),
+			Vector3(0.164, 0.273, 0.161), Vector3(0, 0.274, 0.235),
 		]),
 		PackedVector3Array([
-			Vector3(0, 0.321, -0.280), Vector3(0.112, 0.329, -0.247), Vector3(0.209, 0.346, -0.100),
-			Vector3(0.175, 0.346, 0.188), Vector3(0, 0.344, 0.254),
+			Vector3(0, 0.321, -0.278), Vector3(0.115, 0.329, -0.245), Vector3(0.210, 0.346, -0.100),
+			Vector3(0.176, 0.346, 0.188), Vector3(0, 0.344, 0.254),
 		]),
 		PackedVector3Array([
-			Vector3(0, 0.353, -0.307), Vector3(0.127, 0.362, -0.269), Vector3(0.233, 0.379, -0.100),
-			Vector3(0.191, 0.373, 0.192), Vector3(0, 0.359, 0.251),
+			Vector3(0, 0.356, -0.296), Vector3(0.126, 0.364, -0.262), Vector3(0.228, 0.379, -0.098),
+			Vector3(0.190, 0.374, 0.192), Vector3(0, 0.360, 0.251),
 		]),
 		PackedVector3Array([
-			Vector3(0, 0.451, -0.231), Vector3(0.115, 0.457, -0.198), Vector3(0.218, 0.448, -0.017),
-			Vector3(0.157, 0.455, 0.192), Vector3(0, 0.437, 0.257),
+			Vector3(0, 0.454, -0.224), Vector3(0.116, 0.459, -0.192), Vector3(0.212, 0.450, -0.016),
+			Vector3(0.156, 0.456, 0.190), Vector3(0, 0.439, 0.254),
 		]),
 		PackedVector3Array([
-			Vector3(0, 0.536, -0.070), Vector3(0.078, 0.535, -0.049), Vector3(0.125, 0.528, 0.058),
-			Vector3(0.088, 0.516, 0.155), Vector3(0, 0.497, 0.190),
+			Vector3(0, 0.526, -0.078), Vector3(0.074, 0.525, -0.054), Vector3(0.118, 0.520, 0.056),
+			Vector3(0.084, 0.510, 0.150), Vector3(0, 0.494, 0.184),
 		]),
 	]
-	var stock: Array[PackedVector3Array] = contours.duplicate()
+	var stock: Array[PackedVector3Array] = raw_contours.duplicate()
+	var contours := _subdivide_helmet_levels(raw_contours)
 	for i in contours.size():
 		contours[i] = _helmet_bevel(contours[i])
+	# Reinforced hydraulic neck socket base
 	MeshKit.add(head, Shell.loft([
-		[-0.061, 0.066, 0.063, 0, 0.020], [-0.022, 0.084, 0.080, 0, 0.013],
-		[0.026, 0.089, 0.084, 0, 0.014], [0.091, 0.072, 0.071, 0, 0.014],
+		[-0.068, 0.086, 0.084, 0, 0.020], [-0.024, 0.104, 0.100, 0, 0.014],
+		[0.028, 0.108, 0.104, 0, 0.014], [0.092, 0.092, 0.090, 0, 0.014],
 	]), mat["frame"])
 	var surfaces: Array[SurfaceTool] = []
 	for i in 5:
 		var surface := SurfaceTool.new()
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 		surfaces.append(surface)
+	var dome_start := 5
 	for side: float in [-1.0, 1.0]:
 		var mirror := Vector3(side, 1, 1)
 		for level in range(contours.size() - 1):
@@ -64,15 +86,14 @@ static func helmet(head: Node3D, mat: Dictionary) -> void:
 			var top := contours[level + 1]
 			for edge in range(bottom.size() - 1):
 				var material_slot := 0
-				match level:
-					1, 2:
-						material_slot = 1 if edge < 5 else 2
-					3:
-						material_slot = 3 if edge < 5 else 0
-					4:
-						material_slot = 2
-					5, 6:
-						material_slot = 4
+				if level == 1 or level == 2:
+					material_slot = 1 if edge < 5 else 2
+				elif level == 3 or level == 4:
+					material_slot = 3 if edge < 5 else 0
+				elif level >= dome_start:
+					material_slot = 4
+				else:
+					material_slot = 2
 				var a := bottom[edge] * mirror
 				var b := bottom[edge + 1] * mirror
 				var c := top[edge + 1] * mirror
@@ -95,10 +116,16 @@ static func helmet(head: Node3D, mat: Dictionary) -> void:
 		for level in [0, contours.size() - 1]:
 			var ring := contours[level]
 			var upper: bool = level != 0
-			var center := Vector3(0, 0.540, 0.066) if upper else Vector3(0, 0.056, -0.023)
+			var center := Vector3(0, 0.532, 0.058) if upper else Vector3(0, 0.056, -0.023)
+			var c_nrm := Vector3.UP if upper else Vector3.DOWN
 			for edge in range(ring.size() - 1):
-				Shell.tri(surfaces[4 if upper else 0], center, ring[edge] * mirror, ring[edge + 1] * mirror,
-					Vector3.UP if upper else Vector3.DOWN)
+				var va := ring[edge] * mirror
+				var vb := ring[edge + 1] * mirror
+				if upper:
+					Shell.soft_tri(surfaces[4], center, va, vb, c_nrm,
+						_hood_normal(va, Vector3.UP), _hood_normal(vb, Vector3.UP))
+				else:
+					Shell.tri(surfaces[0], center, va, vb, c_nrm)
 	var mesh := ArrayMesh.new()
 	var surfaces_material: Array = [mat["frame"], mat["coat"], mat["steel"], mat["sensor"], mat["hood"]]
 	for i in surfaces.size():
@@ -106,112 +133,65 @@ static func helmet(head: Node3D, mat: Dictionary) -> void:
 		mesh.surface_set_material(i, surfaces_material[i])
 	MeshKit.add(head, mesh, null)
 
-	# Place the rangefinder on the narrow front facet, leaving the rest of the smoked visor dark.
+	# Dark recessed auxiliary laser-rangefinder pinhole (no glaring white/mint bulb competing with Maxwell's Eye!)
 	var port := PackedVector3Array()
-	for uv: Vector2 in [Vector2(0.14, 0.53), Vector2(0.26, 0.68), Vector2(0.86, 0.68),
-			Vector2(0.93, 0.52), Vector2(0.82, 0.46), Vector2(0.21, 0.46)]:
-		var point: Vector3 = stock[3][0].lerp(stock[3][1], uv.x).lerp(stock[4][0].lerp(stock[4][1], uv.x), uv.y)
-		port.append(point * Vector3(-1, 1, 1) + Vector3(0, 0, -0.007))
-	Casing.panel(head, port, Vector3(-0.28, 0, -1), 0.004, mat["optic"], mat["sensor"])
-	for i in 2:
-		var u := 0.43 + 0.14 * i
-		var point: Vector3 = stock[3][0].lerp(stock[3][1], u).lerp(stock[4][0].lerp(stock[4][1], u), 0.38)
-		MeshKit.add(head, MeshKit.slab(0.005, 0.005, 0.005, 0.001), mat["status"],
-			point + Vector3(0, 0, -0.006), Vector3(0, -17, 0))
-	for side: float in [-1.0, 1.0]:
-		_helmet_inlay(head, contours, PackedVector2Array([
-			Vector2(3.72, 4.23), Vector2(4.61, 5.02), Vector2(7.11, 5.53),
-			Vector2(9.15, 5.40), Vector2(8.51, 4.55), Vector2(6.88, 4.14), Vector2(4.85, 3.85),
-		]), side, mat["frame"], 0.003)
-		_helmet_inlay(head, contours, PackedVector2Array([
-			Vector2(4.05, 4.30), Vector2(4.83, 4.89), Vector2(7.23, 5.34),
-			Vector2(8.86, 5.26), Vector2(8.37, 4.67), Vector2(6.81, 4.32), Vector2(4.93, 4.04),
-		]), side, mat["steel"], 0.005)
-		_helmet_inlay(head, contours, PackedVector2Array([
-			Vector2(2.77, 1.69), Vector2(4.31, 2.53), Vector2(6.23, 2.59),
-			Vector2(7.26, 2.37), Vector2(6.32, 2.32), Vector2(4.06, 2.26),
-		]), side, mat["frame"], 0.003)
+	for uv: Vector2 in [Vector2(0.32, 0.54), Vector2(0.42, 0.64), Vector2(0.76, 0.64),
+			Vector2(0.82, 0.52), Vector2(0.74, 0.47), Vector2(0.38, 0.47)]:
+		var point: Vector3 = stock[2][0].lerp(stock[2][1], uv.x).lerp(stock[3][0].lerp(stock[3][1], uv.x), uv.y)
+		port.append(point * Vector3(-1, 1, 1) + Vector3(0, -0.015, -0.005))
+	Casing.panel(head, port, Vector3(-0.28, 0, -1), 0.006, mat["frame"], mat["steel"], mat["sensor"], 0.42)
 
-	# A shallow service cover holds the rear diagnostics, within the shell profile.
+	# Rear cranial diagnostic hatch with tiny dim cold-teal telemetry micro-LEDs
 	Casing.panel(head, PackedVector3Array([
 		Vector3(-0.053, 0.215, 0.205), Vector3(-0.064, 0.276, 0.225), Vector3(-0.035, 0.346, 0.243),
 		Vector3(0.035, 0.346, 0.243), Vector3(0.064, 0.276, 0.225), Vector3(0.053, 0.215, 0.205),
-	]), Vector3.BACK, 0.017, mat["steel"], mat["frame"], mat["frame"], 0.34)
-	for i in 3:
-		var y := 0.250 + i * 0.023
-		MeshKit.add(head, MeshKit.slab(0.032, 0.007, 0.006, 0.001), mat["status"],
-			Vector3(0, y, 0.231 + i * 0.011))
+	]), Vector3.BACK, 0.018, mat["steel"], mat["frame"], mat["frame"], 0.34)
+	for i in 2:
+		var y := 0.262 + i * 0.026
+		MeshKit.add(head, MeshKit.slab(0.022, 0.005, 0.004, 0.001), mat["status"],
+			Vector3(0, y, 0.233 + i * 0.011))
 
 
 static func _helmet_bevel(contour: PackedVector3Array) -> PackedVector3Array:
 	var rounded := PackedVector3Array([contour[0]])
 	for i in range(1, contour.size() - 1):
-		var before := contour[i].lerp(contour[i - 1], 0.17)
-		var after := contour[i].lerp(contour[i + 1], 0.17)
+		var before := contour[i].lerp(contour[i - 1], 0.22)
+		var after := contour[i].lerp(contour[i + 1], 0.22)
 		rounded.append(before)
-		rounded.append(contour[i].lerp((before + after) / 2, 0.27))
+		rounded.append(contour[i].lerp((before + after) * 0.5, 0.38))
 		rounded.append(after)
 	rounded.append(contour[contour.size() - 1])
 	return rounded
 
 
 static func _hood_normal(at: Vector3, face: Vector3) -> Vector3:
-	var curve := Vector3(at.x, (at.y - 0.412) * 1.35, at.z - 0.038).normalized()
-	return face.lerp(curve, 0.42).normalized()
-
-
-static func _helmet_inlay(head: Node3D, contours: Array[PackedVector3Array], outline: PackedVector2Array,
-		side: float, material: Material, height: float) -> void:
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mirror := Vector3(side, 1, 1)
-	var first_row := floori(outline[0].y)
-	for point in outline:
-		first_row = mini(first_row, floori(point.y))
-	for y in range(first_row, contours.size() - 1):
-		for x in range(contours[y].size() - 1):
-			var a := Vector2(x, y)
-			var b := a + Vector2.RIGHT
-			var c := a + Vector2.ONE
-			var d := a + Vector2.DOWN
-			var corners := PackedVector3Array([contours[y][x] * mirror, contours[y][x + 1] * mirror,
-				contours[y + 1][x + 1] * mirror, contours[y + 1][x] * mirror])
-			for tri: PackedVector2Array in [PackedVector2Array([a, b, c]), PackedVector2Array([a, c, d])]:
-				var upper := tri[1] == c
-				var normal := ((corners[2] - corners[0]).cross(corners[1] - corners[0])
-					if not upper else (corners[3] - corners[0]).cross(corners[2] - corners[0])).normalized()
-				if normal.dot(Vector3(side, 0, 0)) < 0:
-					normal = -normal
-				for clipped: PackedVector2Array in Geometry2D.intersect_polygons(outline, tri):
-					var indices := Geometry2D.triangulate_polygon(clipped)
-					var vertices := PackedVector3Array()
-					for point in clipped:
-						var uv := point - a
-						var position := corners[0] * (1.0 - uv.y) + corners[2] * uv.x + corners[3] * (uv.y - uv.x) if upper \
-							else corners[0] * (1.0 - uv.x) + corners[1] * (uv.x - uv.y) + corners[2] * uv.y
-						vertices.append(position + normal * height)
-					for i in range(0, indices.size(), 3):
-						Shell.tri(surface, vertices[indices[i]], vertices[indices[i + 1]], vertices[indices[i + 2]], normal)
-	MeshKit.add(head, surface.commit(), material)
+	var curve := Vector3(at.x * 1.15, maxf(at.y - 0.335, 0.02) * 1.55, (at.z - 0.022) * 1.05).normalized()
+	return face.lerp(curve, 0.78).normalized()
 
 
 static func thorax(torso: Node3D, mat: Dictionary) -> void:
 	for side: float in [-1.0, 1.0]:
-		# Two sweeping chest plates leave the sternum and the shoulder sockets exposed.
+		# Primary shot-peened titanium-slate pectoral armor shells
 		Armor.fit(torso, [
-			[0.505, 0.31, 0.215, 0.017, -0.019, 18, 64, 0.132],
-			[0.577, 0.39, 0.246, 0.012, -0.021, 11, 79, 0.164],
-			[0.657, 0.45, 0.263, 0.009, -0.022, 7, 84, 0.182],
-			[0.763, 0.474, 0.266, 0.009, -0.025, 8, 83, 0.178],
-			[0.841, 0.461, 0.248, 0.010, -0.020, 13, 75, 0.139],
-			[0.927, 0.331, 0.200, 0.011, -0.014, 35, 67, 0.078],
-		], mat["ceramic"], mat["coat"], mat["frame"], 0.038, side)
+			[0.505, 0.315, 0.218, 0.017, -0.019, 18, 65, 0.132],
+			[0.577, 0.394, 0.248, 0.012, -0.021, 11, 80, 0.164],
+			[0.657, 0.454, 0.266, 0.009, -0.022, 7, 85, 0.182],
+			[0.763, 0.478, 0.268, 0.009, -0.025, 8, 84, 0.178],
+			[0.841, 0.464, 0.250, 0.010, -0.020, 13, 76, 0.139],
+			[0.927, 0.338, 0.204, 0.011, -0.014, 33, 68, 0.078],
+		], mat["coat"], mat["steel"], mat["frame"], 0.038, side)
+		# Stepped gunmetal-slate clavicle yoke + sternocleidomastoid hydraulic anchor (eliminates blown-out white collarbone!)
 		Casing.panel(torso, PackedVector3Array([
-			Vector3(side * 0.022, 0.888, -0.191), Vector3(side * 0.091, 1.063, -0.098),
-			Vector3(side * 0.184, 1.049, -0.102), Vector3(side * 0.332, 0.966, -0.069),
-			Vector3(side * 0.413, 0.923, -0.032), Vector3(side * 0.344, 0.895, -0.107),
-			Vector3(side * 0.197, 0.934, -0.169), Vector3(side * 0.072, 0.859, -0.209),
-		]), Vector3(0, 0.50, -0.86), 0.028, mat["steel"], mat["frame"])
+			Vector3(side * 0.036, 0.896, -0.194), Vector3(side * 0.098, 1.052, -0.106),
+			Vector3(side * 0.196, 1.044, -0.108), Vector3(side * 0.356, 0.968, -0.068),
+			Vector3(side * 0.432, 0.928, -0.028), Vector3(side * 0.356, 0.894, -0.110),
+			Vector3(side * 0.202, 0.936, -0.172), Vector3(side * 0.074, 0.868, -0.212),
+		]), Vector3(side * 0.18, 0.44, -0.88), 0.034, mat["coat"], mat["steel"], mat["frame"], 0.48)
+		# Under-clavicle / armpit accordion dust-bellows & bridge gusset (closes shoulder gap!)
+		for bel_i in 3:
+			var bx := side * (0.285 + bel_i * 0.044)
+			MeshKit.add(torso, MeshKit.prism(14, 0.068 - bel_i * 0.005, 0.064 - bel_i * 0.005, 0.028),
+				mat["gaiter"], Vector3(bx, 0.845 - bel_i * 0.012, 0.018), Vector3(0, 0, -78 * side))
 		Armor.fit(torso, [
 			[0.250, 0.219, 0.170, 0.018, -0.009, 48, 96, 0.087],
 			[0.323, 0.269, 0.197, 0.017, -0.008, 34, 119, 0.097],
@@ -230,11 +210,11 @@ static func thorax(torso: Node3D, mat: Dictionary) -> void:
 			Vector3(side * 0.12, -0.052, 0.119), Vector3(side * 0.173, 0.108, 0.138),
 			Vector3(side * 0.210, 0.245, 0.147), Vector3(side * 0.275, 0.346, 0.157),
 			Vector3(side * 0.304, 0.509, 0.175),
-		]), 0.016, mat["steel"])
+		]), 0.017, mat["warm"])
 		for i in 3:
 			var y := 0.360 + 0.047 * i
 			var x := side * (0.193 + 0.026 * i)
-			MeshKit.add(torso, MeshKit.slab(0.090, 0.024, 0.010, 0.002), mat["frame"],
+			MeshKit.add(torso, MeshKit.slab(0.090, 0.024, 0.010, 0.002), mat["steel"],
 				Vector3(x, y, -0.175 - i * 0.022), Vector3(0, side * -33, side * 26))
 	var spine := mat["steel"] as Material
 	for i in 6:
@@ -244,29 +224,43 @@ static func thorax(torso: Node3D, mat: Dictionary) -> void:
 			Vector3(-0.059, y - 0.020, z), Vector3(0.0, y - 0.043, z + 0.019),
 			Vector3(0.059, y - 0.020, z), Vector3(0.041, y + 0.058, z + 0.013),
 			Vector3(-0.041, y + 0.058, z + 0.013),
-		]), Vector3.BACK, 0.030, spine, mat["frame"])
+		]), Vector3.BACK, 0.032, spine, mat["frame"])
+		Parts.axle(torso, Vector3(0.0, y + 0.015, z + 0.024), 0.016, 0.018, mat["warm"], Vector3.BACK)
+	# Machined sternum armor keel + overlapping ventral abdominal ballistic lamina plates (Titanfall-style articulated core)
 	Casing.panel(torso, PackedVector3Array([
-		Vector3(0.0, 0.501, -0.198), Vector3(-0.046, 0.568, -0.235),
-		Vector3(-0.032, 0.811, -0.249), Vector3(0.0, 0.875, -0.231),
-		Vector3(0.032, 0.815, -0.248), Vector3(0.046, 0.566, -0.232),
-	]), Vector3.FORWARD, 0.025, mat["coat"], mat["frame"], mat["steel"], 0.30)
-	for i in 3:
-		MeshKit.add(torso, MeshKit.slab(0.017, 0.009, 0.012, 0.002), mat["status"],
-			Vector3(0.006, 0.724 + i * 0.023, -0.264), Vector3(0, 0, 3))
+		Vector3(0.0, 0.501, -0.198), Vector3(-0.050, 0.568, -0.236),
+		Vector3(-0.036, 0.818, -0.250), Vector3(0.0, 0.885, -0.232),
+		Vector3(0.036, 0.818, -0.250), Vector3(0.050, 0.568, -0.236),
+	]), Vector3.FORWARD, 0.026, mat["frame"], mat["steel"])
+	for ab_i in 4:
+		var ay := 0.005 + float(ab_i) * 0.095
+		var aw := 0.068 + float(ab_i) * 0.010
+		var az := -0.168 - float(ab_i) * 0.008
+		Casing.panel(torso, PackedVector3Array([
+			Vector3(-aw, ay - 0.036, az + 0.012), Vector3(aw, ay - 0.036, az + 0.012),
+			Vector3(aw * 1.15, ay + 0.032, az), Vector3(0.0, ay + 0.046, az - 0.010),
+			Vector3(-aw * 1.15, ay + 0.032, az),
+		]), Vector3(0, -0.12, -0.99), 0.028, mat["coat"] if ab_i % 2 == 0 else mat["frame"], mat["steel"])
 
 
 static func pelvis(body: Node3D, mat: Dictionary) -> void:
+	# Central armored codpiece / groin guard in titanium-slate (no garish painted sticker!)
+	Casing.panel(body, PackedVector3Array([
+		Vector3(-0.072, 0.068, -0.214), Vector3(0.072, 0.068, -0.214),
+		Vector3(0.084, -0.055, -0.232), Vector3(0.046, -0.168, -0.204),
+		Vector3(-0.046, -0.168, -0.204), Vector3(-0.084, -0.055, -0.232),
+	]), Vector3(0, -0.12, -0.99), 0.034, mat["coat"], mat["steel"], mat["frame"], 0.42)
 	for side: float in [-1.0, 1.0]:
 		var cover := MeshKit.pivot(body, Vector3.ZERO, "PelvisCover")
 		cover.set_meta(&"joint_detail", true)
 		body.set_meta(&"right_cover" if side > 0.0 else &"left_cover", cover)
 		Armor.fit(cover, [
-			[-0.161, 0.214, 0.215, 0.022, -0.015, 19, 66, 0.066],
-			[-0.118, 0.336, 0.235, 0.017, -0.020, 12, 87, 0.108],
-			[-0.040, 0.386, 0.257, 0.017, -0.020, 9, 94, 0.136],
-			[0.042, 0.370, 0.245, 0.016, -0.013, 17, 89, 0.145],
-			[0.100, 0.257, 0.202, 0.015, -0.010, 40, 71, 0.090],
-		], mat["coat"], mat["steel"], mat["frame"], 0.027, side)
+			[-0.161, 0.216, 0.215, 0.022, -0.015, 19, 66, 0.066],
+			[-0.118, 0.338, 0.235, 0.017, -0.020, 12, 87, 0.108],
+			[-0.040, 0.388, 0.257, 0.017, -0.020, 9, 94, 0.136],
+			[0.042, 0.372, 0.245, 0.016, -0.013, 17, 89, 0.145],
+			[0.100, 0.259, 0.202, 0.015, -0.010, 40, 71, 0.090],
+		], mat["coat"], mat["steel"], mat["frame"], 0.028, side)
 		Armor.fit(body, [
 			[-0.134, 0.271, 0.178, 0.012, 0.046, 126, 172, -0.094],
 			[-0.063, 0.359, 0.201, 0.013, 0.046, 103, 177, -0.103],

@@ -366,38 +366,45 @@ func _build_chassis() -> void:
 	for i in 3:
 		_p(parts, MK.plate(0.300 - float(i) * 0.030, 0.030, 0.006, 0.002), joint,
 			Vector3(0, 0.556, -0.135 + float(i) * 0.040), Vector3(90, 0, 0))
-	_p(parts, MK.plate(0.130, 0.030, 0.006, 0.002), emis,
+	_p(parts, MK.plate(0.130, 0.030, 0.006, 0.002), steel,
 		Vector3(-0.170, 0.556, 0.150), Vector3(90, 0, 0))
-	# tow hooks / clamps
+	# Heavy armored main drive cross-axle housings + bolted flange collars + box-section suspension swing-arms!
 	for sx in [1, -1]:
+		var sxf := float(sx)
+		_disc(parts, 0.108, 0.210, 28, Vector3(sxf * 0.310, 0.345, 0.0), Vector3.RIGHT, steel_d, 0.008)
+		_ring(parts, 0.082, 0.126, 0.026, 28, Vector3(sxf * 0.345, 0.345, 0.0), Vector3.RIGHT, steel, 0.004)
 		for sz in [1, -1]:
-			_p(parts, SK.beam(Vector3(float(sx) * 0.270, 0.476, float(sz) * 0.255),
-				Vector3(float(sx) * 0.350, 0.476, float(sz) * 0.255),
-				0.052, 0.046, 0.036, 0.030, 0.30, Vector3.UP, 0.004), steel)
-			_p(parts, MK.sphere(0.026, 12, 8, true), orange_d,
-				Vector3(float(sx) * 0.355, 0.476, float(sz) * 0.255))
-	# waist column (fixed; the turret rotates above it)
-	_p(parts, MK.prism(24, 0.180, 0.162, 0.320, 0.0), steel_d,
-		Vector3(0, 0.620, 0))
-	_ring(parts, 0.160, 0.188, 0.024, 32, Vector3(0, 0.520, 0), Vector3.UP, steel)
-	_ring(parts, 0.150, 0.168, 0.012, 32, Vector3(0, 0.600, 0), Vector3.UP, orange)
-	_ring(parts, 0.140, 0.158, 0.010, 28, Vector3(0, 0.690, 0), Vector3.UP, emis)
+			var szf := float(sz)
+			_p(parts, SK.beam(Vector3(sxf * 0.235, 0.465, szf * 0.235),
+				Vector3(sxf * 0.385, 0.320, szf * 0.220),
+				0.078, 0.068, 0.064, 0.056, 0.28, Vector3.UP, 0.006), hull2)
+			_disc(parts, 0.042, 0.034, 18, Vector3(sxf * 0.385, 0.320, szf * 0.220), Vector3.RIGHT, steel, 0.004)
+	# Armored turret pedestal + exposed 28-tooth machined slewing gear ring + hydraulic azimuth motor pod!
+	_p(parts, MK.prism(32, 0.215, 0.195, 0.300, 0.0), steel_d, Vector3(0, 0.605, 0))
+	_ring(parts, 0.195, 0.252, 0.036, 40, Vector3(0, 0.535, 0), Vector3.UP, hull2, 0.006)
+	_ring(parts, 0.185, 0.238, 0.028, 40, Vector3(0, 0.625, 0), Vector3.UP, steel_d, 0.004)
+	for sg_i in 28:
+		var sga := TAU * float(sg_i) / 28.0
+		_p(parts, MK.plate(0.016, 0.026, 0.022, 0.002), steel,
+			Vector3(cos(sga) * 0.240, 0.625, sin(sga) * 0.240), Vector3(0, -rad_to_deg(sga), 0))
+	_disc(parts, 0.056, 0.135, 20, Vector3(0.185, 0.585, -0.155), Vector3.UP, orange_d, 0.005)
+	_ring(parts, 0.175, 0.215, 0.020, 36, Vector3(0, 0.675, 0), Vector3.UP, steel, 0.003)
 	# undercarriage skid
 	_p(parts, MK.plate(0.300, 0.500, 0.030, 0.010), hull, Vector3(0, 0.400, 0),
 		Vector3(90, 0, 0))
-	# front driving headlights + grille slats
-	var head_glow := AM.emissive(Color(1.0, 0.46, 0.12), 3.4)
-	var tail_glow := AM.emissive(Color(1.0, 0.16, 0.03), 3.6)
+	# Recessed armored circular LED projector headlamps + welded steel brush-guard cages & sloped lower glacis plate
+	_p(parts, MK.plate(0.460, 0.115, 0.026, 0.006), orange,
+		Vector3(0.0, 0.468, 0.302), Vector3(-16, 0, 0))
+	var lens_dark := AM.joint()
+	var tail_glow := AM.emissive(Color(0.17, 0.83, 0.75), 0.32)
 	for sx in [1, -1]:
-		var lx := float(sx) * 0.175
-		_p(parts, MK.plate(0.118, 0.038, 0.018, 0.004), steel_d,
-			Vector3(lx, 0.470, 0.308))
-		_p(parts, MK.plate(0.092, 0.018, 0.008, 0.002), head_glow,
-			Vector3(lx, 0.470, 0.316))
-		_p(parts, MK.plate(0.118, 0.036, 0.018, 0.004), steel_d,
-			Vector3(lx, 0.470, -0.308))
-		_p(parts, MK.plate(0.092, 0.016, 0.008, 0.002), tail_glow,
-			Vector3(lx, 0.470, -0.316))
+		var lx := float(sx) * 0.178
+		_ring(parts, 0.018, 0.030, 0.022, 18, Vector3(lx, 0.472, 0.312), Vector3.BACK, steel_d, 0.003)
+		_disc(parts, 0.018, 0.010, 16, Vector3(lx, 0.472, 0.309), Vector3.BACK, lens_dark, 0.002)
+		for bg_y in [-0.016, 0.016]:
+			_p(parts, MK.plate(0.072, 0.005, 0.014, 0.0015), steel, Vector3(lx, 0.472 + bg_y, 0.324))
+		_p(parts, MK.plate(0.096, 0.032, 0.018, 0.004), steel_d, Vector3(lx, 0.470, -0.308))
+		_p(parts, MK.plate(0.042, 0.010, 0.008, 0.002), tail_glow, Vector3(lx, 0.470, -0.316))
 	for i in 3:
 		_p(parts, MK.plate(0.165, 0.010, 0.012, 0.002), steel,
 			Vector3(0.0, 0.456 + float(i) * 0.014, 0.310))
@@ -411,13 +418,16 @@ func _shoe_mesh(w: float, l: float, t: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	SK.stack(st, MK.plate(w, l, t, 0.0045), Transform3D.IDENTITY)
-	for sx in [-1.0, 1.0]:
-		SK.stack(st, MK.plate(w * 0.195, l * 0.802, 0.016, 0.003),
-			Transform3D(Basis.IDENTITY, Vector3(float(sx) * w * 0.265, 0, t * 0.5 + 0.006)))
-		SK.stack(st, MK.plate(w * 0.055, l * 0.860, 0.008, 0.002),
-			Transform3D(Basis.IDENTITY, Vector3(float(sx) * w * 0.395, 0, t * 0.5 + 0.003)))
-		SK.stack(st, MK.prism(6, 0.012, 0.011, 0.014, 0.0),
-			Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(float(sx) * w * 0.34, 0, t * 0.5 + 0.006)))
+	# Transverse chevron cleat grousers + inner center guide-horn tooth + hinge pin barrels
+	SK.stack(st, MK.plate(w * 0.84, l * 0.28, 0.014, 0.003),
+		Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, t * 0.5 + 0.006)))
+	SK.stack(st, MK.plate(w * 0.14, l * 0.44, 0.024, 0.003),
+		Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -t * 0.5 - 0.010)))
+	for sx: float in [-1.0, 1.0]:
+		SK.stack(st, MK.plate(w * 0.22, l * 0.78, 0.015, 0.003),
+			Transform3D(Basis.IDENTITY, Vector3(sx * w * 0.28, 0, t * 0.5 + 0.006)))
+		SK.stack(st, MK.prism(8, 0.011, 0.011, 0.018, 0.0),
+			Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(sx * (w * 0.5 + 0.005), 0, 0.0)))
 	return st.commit()
 
 
@@ -431,7 +441,7 @@ func _build_track(side: int, powered := true) -> void:
 	var orange := AM.orange_panel()
 	var tread := AM.tread()
 	var belt := AM.belt()
-	var emis := AM.signal_orange() if powered else orange
+	var emis := AM.orange_deep()
 	var joint := AM.joint()
 	var path := _track_path(kin.track_poly, kin.track_belt_r, 0.016)
 	_belts[nm] = path
@@ -471,7 +481,7 @@ func _build_track(side: int, powered := true) -> void:
 	# --- tread shoes (MultiMesh, one draw call per track)
 	var plates := maxi(8, int(round(float(path["len"]) / 0.0735)))
 	var shoe_w := track_hw * 2.0 + 0.016
-	var plate_mesh := _shoe_mesh(shoe_w, 0.060, 0.026)
+	var plate_mesh := _shoe_mesh(shoe_w, 0.075, 0.028)
 	plate_mesh.surface_set_material(0, tread)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -493,7 +503,7 @@ func _build_track(side: int, powered := true) -> void:
 	mm2.instance_count = acc_count
 	var mmi2 := MultiMeshInstance3D.new()
 	mmi2.multimesh = mm2
-	mmi2.material_override = orange
+	mmi2.material_override = steel
 	mmi2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	node.add_child(mmi2)
 	path["mm_acc"] = mm2
@@ -503,9 +513,9 @@ func _build_track(side: int, powered := true) -> void:
 	var frame: Array = []
 	var poly: Array = kin.track_poly
 	var out_x := float(side)
-	var track_glow := AM.emissive(AM.ORANGE, 3.4) if powered else orange
-	var marker_glow := AM.emissive(Color(1.0, 0.42, 0.06), 3.6) if powered else orange
-	var wheel_glow := AM.emissive(AM.ORANGE, 2.8) if powered else orange
+	var track_glow := steel
+	var marker_glow := steel
+	var wheel_glow := AM.orange_deep()
 	var centroid := Vector2.ZERO
 	for p in poly:
 		centroid += p
@@ -574,14 +584,21 @@ func _build_track(side: int, powered := true) -> void:
 		var rz := -0.17 if r_idx == 0 else 0.17
 		_p(frame, SK.beam(Vector3(-0.070, 0.216, rz), Vector3(0.070, 0.216, rz),
 			0.024, 0.022, 0.024, 0.022, 0.30, Vector3.UP, 0.002), steel_d)
+		# Helical coil-over shock spring & swing-arm damper per bogie station
+		for sp_i in 5:
+			var sy_sp := 0.232 + float(sp_i) * 0.018
+			_ring(frame, 0.016, 0.028, 0.009, 14, Vector3(out_x * 0.042, sy_sp, rz), Vector3.UP, AM.orange_deep(), 0.002)
+		_disc(frame, 0.015, 0.125, 16, Vector3(out_x * 0.042, 0.275, rz), Vector3.UP, steel, 0.002)
+		_disc(frame, 0.029, 0.012, 16, Vector3(out_x * 0.042, 0.222, rz), Vector3.UP, steel_d, 0.002)
+		_disc(frame, 0.029, 0.012, 16, Vector3(out_x * 0.042, 0.324, rz), Vector3.UP, steel_d, 0.002)
 		for sx in [1, -1]:
 			var fx := float(sx) * 0.068
 			_p(frame, SK.beam(Vector3(fx, 0.216, rz), Vector3(fx, 0.132, rz),
-				0.022, 0.014, 0.020, 0.014, 0.30, Vector3.RIGHT, 0.002), steel_d)
-			_disc(frame, 0.018, 0.012, 16, Vector3(float(sx) * 0.075, 0.132, rz),
+				0.026, 0.018, 0.022, 0.016, 0.30, Vector3.RIGHT, 0.002), steel_d)
+			_disc(frame, 0.020, 0.014, 16, Vector3(float(sx) * 0.075, 0.132, rz),
 				Vector3.RIGHT, steel, 0.002)
-			_disc(frame, 0.009, 0.008, 12, Vector3(float(sx) * 0.081, 0.132, rz),
-				Vector3.RIGHT, emis, 0.001)
+			_disc(frame, 0.010, 0.010, 8, Vector3(float(sx) * 0.082, 0.132, rz),
+				Vector3.RIGHT, AM.orange_deep(), 0.001)
 		var rn := Node3D.new()
 		rn.name = "roller_%s%d" % [nm, r_idx]
 		rn.position = Vector3(0.0, 0.132, rz)
@@ -601,10 +618,9 @@ func _build_track(side: int, powered := true) -> void:
 	path["rollers"] = rollers
 	_bake(node, frame)
 	if powered:
-		# subtle warm interior track light
 		var t_light := OmniLight3D.new()
-		t_light.light_color = Color(1.0, 0.28, 0.05)
-		t_light.light_energy = 0.50
+		t_light.light_color = Color(0.55, 0.75, 0.88)
+		t_light.light_energy = 0.05
 		t_light.omni_range = 0.95
 		t_light.shadow_enabled = false
 		t_light.position = ctr + Vector3(out_x * 0.04, 0.0, 0.0)
@@ -642,7 +658,14 @@ static func track_wheel_parts(radius: float, wheel_glow: Material, emis: Materia
 	var hull2 := AM.hull_soft()
 	var orange := AM.orange_panel()
 	var wp: Array = []
-	_ring(wp, radius - 0.024, radius, 0.170, 44, Vector3.ZERO, Vector3.RIGHT, steel_d, 0.008)
+	_ring(wp, radius - 0.026, radius - 0.004, 0.168, 44, Vector3.ZERO, Vector3.RIGHT, steel_d, 0.008)
+	# 12 machined drive-sprocket engagement teeth on outer flanges (authentic military sprocket!)
+	for cog_i in 12:
+		var ca := TAU * float(cog_i) / 12.0
+		for csx: float in [-0.072, 0.072]:
+			_p(wp, MK.plate(0.018, 0.022, 0.026, 0.003), steel,
+				Vector3(csx, cos(ca) * (radius + 0.004), sin(ca) * (radius + 0.004)),
+				Vector3(-rad_to_deg(ca), 0, 0))
 	_disc(wp, radius - 0.020, 0.056, 36, Vector3.ZERO, Vector3.RIGHT, joint, 0.004)
 	_disc(wp, 0.054, 0.172, 28, Vector3.ZERO, Vector3.RIGHT, hull, 0.005)
 	for sx in [1, -1]:
@@ -707,11 +730,40 @@ func _build_turret() -> void:
 		{"y": -cube_half - 0.018, "w": cube - 0.030, "d": cube - 0.030, "c": 0.16},
 		{"y": -cube_half + 0.012, "w": cube + 0.008, "d": cube + 0.008, "c": 0.14},
 	]), steel_d)
-	# turret ring at the cube bottom
-	_ring(parts, 0.190, 0.300, 0.030, 44, Vector3(0, -cube_half - 0.010, 0),
-		Vector3.UP, steel, 0.006)
-	_ring(parts, 0.214, 0.234, 0.010, 44, Vector3(0, -cube_half - 0.026, 0),
-		Vector3.UP, emis, 0.002)
+	# Heavy toothed turret slewing ring + hydraulic azimuth drive motor housing
+	_ring(parts, 0.188, 0.308, 0.034, 44, Vector3(0, -cube_half - 0.010, 0),
+		Vector3.UP, steel_d, 0.006)
+	for gr_i in 24:
+		var ga := TAU * float(gr_i) / 24.0
+		_p(parts, MK.plate(0.018, 0.024, 0.016, 0.002), steel,
+			Vector3(cos(ga) * 0.310, -cube_half - 0.010, sin(ga) * 0.310),
+			Vector3(0, -rad_to_deg(ga), 0))
+	# Sloped frontal upper & lower ballistic glacis applique plates + side ERA armor modules (breaks cube silhouette!)
+	_p(parts, MK.plate(0.460, 0.110, 0.036, 0.008), orange,
+		Vector3(0.0, cube_half - 0.015, cube_half - 0.022), Vector3(32, 0, 0))
+	_p(parts, MK.plate(0.450, 0.092, 0.036, 0.008), hull,
+		Vector3(0.0, -cube_half + 0.018, cube_half - 0.014), Vector3(-28, 0, 0))
+	# Sloped IFV unmanned casemate compound cheek sponsons & angled upper roof shoulders (eliminates 90-deg box & blank white board!)
+	for era_s: float in [-1.0, 1.0]:
+		# Full-height sloped compound cheek sponson (tilted 16 deg inward toward roof + tapered fore/aft)
+		_p(parts, SK.beam(Vector3(era_s * (cube_half + 0.042), -cube_half + 0.035, 0.215),
+			Vector3(era_s * (cube_half - 0.012), cube_half + 0.015, 0.165),
+			0.072, 0.145, 0.048, 0.115, 0.24, Vector3.FORWARD, 0.010), hull)
+		_p(parts, SK.beam(Vector3(era_s * (cube_half + 0.046), -cube_half + 0.035, -0.185),
+			Vector3(era_s * (cube_half - 0.008), cube_half + 0.015, -0.155),
+			0.072, 0.165, 0.048, 0.135, 0.24, Vector3.FORWARD, 0.010), hull2)
+		# Recessed side service hatch with 4 countersunk hex bolts & dark louver slats
+		_p(parts, MK.plate(0.195, 0.145, 0.010, 0.004), hull2,
+			Vector3(era_s * (cube_half + 0.016), 0.095, -0.015), Vector3(0, 90.0, era_s * 12.0))
+		for hb_z: float in [-0.072, 0.042]:
+			for hb_y: float in [0.048, 0.142]:
+				_disc(parts, 0.009, 0.012, 6, Vector3(era_s * (cube_half + 0.036), hb_y, hb_z), Vector3.RIGHT, steel_d, 0.002)
+		# Heavy cast steel lifting clevis lugs on roof corners (replaces thin wire U-handle!)
+		for lug_z: float in [-0.185, 0.155]:
+			_p(parts, MK.plate(0.036, 0.054, 0.046, 0.008), steel_d,
+				Vector3(era_s * 0.205, cube_half + 0.042, lug_z))
+			_ring(parts, 0.010, 0.022, 0.016, 16,
+				Vector3(era_s * 0.205, cube_half + 0.064, lug_z), Vector3.RIGHT, steel, 0.003)
 	for i in 8:
 		var a := TAU * float(i) / 8.0 + 0.2
 		_p(parts, MK.prism(6, 0.016, 0.013, 0.014, 0.0), steel,
@@ -735,17 +787,17 @@ func _build_turret() -> void:
 			Vector3(float(sx) * 0.226, 0.0, cube_half + 0.002))
 		_p(parts, MK.plate(0.010, 0.220, 0.010, 0.003), orange_d,
 			Vector3(float(sx) * 0.244, 0.0, cube_half + 0.002))
-		_p(parts, MK.plate(0.008, 0.130, 0.008, 0.002), emis,
+		_p(parts, MK.plate(0.008, 0.130, 0.008, 0.002), steel,
 			Vector3(float(sx) * 0.248, 0.020, cube_half + 0.002))
 	# chin
 	_p(parts, SK.loft([
 		{"y": -cube_half - 0.020, "w": 0.420, "d": 0.110, "c": 0.24},
 		{"y": -cube_half + 0.030, "w": 0.470, "d": 0.140, "c": 0.22},
 	]), hull2, Vector3(0, 0, cube_half - 0.062))
-	_p(parts, MK.plate(0.320, 0.012, 0.008, 0.002), emis,
+	_p(parts, MK.plate(0.320, 0.012, 0.008, 0.002), steel,
 		Vector3(0, -cube_half - 0.002, cube_half - 0.008))
 	# side armor panels + framed heatsink louver bay + light bars + service port
-	var vent_glow := AM.emissive(AM.ORANGE, 2.0)
+	var vent_glow := AM.orange_deep()
 	for sx in [1, -1]:
 		var sxf := float(sx)
 		# upper & lower armor panels + mid-channel rails
@@ -772,7 +824,7 @@ func _build_turret() -> void:
 			Vector3(sxf * (cube_half + 0.006), -0.010, 0.140), Vector3(0, 90, 0))
 		_p(parts, MK.plate(0.020, 0.240, 0.010, 0.003), orange_d,
 			Vector3(sxf * (cube_half + 0.010), -0.010, 0.140), Vector3(0, 90, 0))
-		_p(parts, MK.plate(0.010, 0.180, 0.008, 0.002), emis,
+		_p(parts, MK.plate(0.010, 0.180, 0.008, 0.002), steel,
 			Vector3(sxf * (cube_half + 0.014), -0.010, 0.140), Vector3(0, 90, 0))
 		# rear vertical rib + circular machined service port
 		_p(parts, MK.plate(0.048, 0.340, 0.014, 0.004), steel_d,
@@ -786,7 +838,7 @@ func _build_turret() -> void:
 		# upper side horizontal marker light
 		_p(parts, MK.plate(0.092, 0.024, 0.010, 0.003), steel_d,
 			Vector3(sxf * (cube_half + 0.009), cube * 0.265, 0.020), Vector3(0, 90, 0))
-		_p(parts, MK.plate(0.075, 0.012, 0.008, 0.002), emis,
+		_p(parts, MK.plate(0.075, 0.012, 0.008, 0.002), steel,
 			Vector3(sxf * (cube_half + 0.013), cube * 0.265, 0.020), Vector3(0, 90, 0))
 		# 4 corner hex fasteners on upper/lower side panels
 		for fy in [cube * 0.265, -cube * 0.265]:
@@ -799,15 +851,19 @@ func _build_turret() -> void:
 	for i in 3:
 		_p(parts, MK.plate(0.300 - float(i) * 0.040, 0.024, 0.008, 0.002), joint,
 			Vector3(0, cube_half + 0.040, -0.150 + float(i) * 0.038), Vector3(90, 0, 0))
-	_p(parts, MK.plate(0.140, 0.024, 0.008, 0.002), emis,
+	_p(parts, MK.plate(0.140, 0.024, 0.008, 0.002), orange,
 		Vector3(0.0, cube_half + 0.041, 0.150), Vector3(90, 0, 0))
-	# shoulder pedestal: tall socket neck above the cube
+	# Heavy Twin-Trunnion Armored Weapon Pedestal & Elevation Yoke Cradle (replaces thin flamingo neck!)
 	_p(parts, SK.loft([
-		{"y": cube_half + 0.016, "w": 0.250, "d": 0.250, "c": 0.22},
-		{"y": cube_half + 0.090, "w": 0.200, "d": 0.200, "c": 0.24},
-		{"y": cube_half + 0.190, "w": 0.168, "d": 0.168, "c": 0.26},
-		{"y": cube_half + 0.236, "w": 0.150, "d": 0.150, "c": 0.28},
+		{"y": cube_half + 0.012, "w": 0.340, "d": 0.320, "c": 0.20},
+		{"y": cube_half + 0.100, "w": 0.290, "d": 0.270, "c": 0.22},
+		{"y": cube_half + 0.195, "w": 0.235, "d": 0.225, "c": 0.24},
 	]), hull2)
+	for tr_s: float in [-1.0, 1.0]:
+		_p(parts, MK.plate(0.052, 0.235, 0.195, 0.010), hull,
+			Vector3(tr_s * 0.145, cube_half + 0.145, 0.0))
+		_disc(parts, 0.068, 0.042, 24, Vector3(tr_s * 0.172, cube_half + 0.215, 0.0), Vector3.RIGHT, steel_d, 0.005)
+		_disc(parts, 0.036, 0.052, 18, Vector3(tr_s * 0.178, cube_half + 0.215, 0.0), Vector3.RIGHT, orange_d, 0.003)
 	_ring(parts, 0.090, 0.126, 0.024, 32, Vector3(0, cube_half + 0.030, 0),
 		Vector3.UP, steel, 0.004)
 	_ring(parts, 0.074, 0.092, 0.012, 30, Vector3(0, cube_half + 0.120, 0),
@@ -819,8 +875,8 @@ func _build_turret() -> void:
 		_p(parts, MK.prism(6, 0.012, 0.010, 0.014, 0.0), steel,
 			Vector3(cos(a2) * 0.100, cube_half + 0.030, sin(a2) * 0.100))
 	# --- rear power pack: core frame + twin armor pods + radiator + exhausts + grab bar + charge bar
-	var rear_core_glow := AM.emissive(AM.ORANGE, 3.0)
-	var rear_amber := AM.emissive(Color(1.0, 0.55, 0.12), 4.0)
+	var rear_core_glow := AM.orange_deep()
+	var rear_amber := AM.emissive(Color(0.17, 0.83, 0.75), 0.62)
 	_p(parts, SK.loft([
 		{"y": -0.200, "w": cube * 0.74, "d": 0.046, "c": 0.18},
 		{"y": 0.185, "w": cube * 0.74, "d": 0.046, "c": 0.18},
@@ -877,7 +933,7 @@ func _build_turret() -> void:
 	for i in 5:
 		var cx := (float(i) - 2.0) * 0.048
 		_p(parts, MK.plate(0.034, 0.014, 0.008, 0.002),
-			rear_amber if i == 4 else emis,
+			steel if i < 4 else orange_d,
 			Vector3(cx, -0.132, -cube_half - 0.082))
 	_p(parts, MK.plate(0.360, 0.026, 0.020, 0.005), steel_d,
 		Vector3(0, -0.190, -cube_half - 0.056))
@@ -892,8 +948,8 @@ func _build_turret() -> void:
 ## A row of small blinking indicators under the optic. Each LED gets its own
 ## material instance so they can blink out of phase.
 func _build_status_leds(body: Node3D) -> void:
-	var cols := [Color(0.20, 1.0, 0.35), Color(1.0, 0.42, 0.05),
-		Color(0.25, 0.55, 1.0)]
+	var cols := [Color(0.17, 0.83, 0.75), Color(0.22, 0.74, 0.96),
+		Color(0.17, 0.83, 0.75)]
 	var y := -(cam_ap + 0.052)
 	var n := 6
 	var parts: Array = []
@@ -906,7 +962,7 @@ func _build_status_leds(body: Node3D) -> void:
 		m.albedo_color = c.darkened(0.7)
 		m.emission_enabled = true
 		m.emission = c
-		m.emission_energy_multiplier = 2.0
+		m.emission_energy_multiplier = 0.55
 		m.metallic = 0.05
 		m.roughness = 0.45
 		_p(parts, MK.plate(0.026, 0.012, 0.005, 0.0015), m,
@@ -932,14 +988,14 @@ func _build_optic() -> void:
 
 	# socket floor + brow (turret body, fixed)
 	var bp: Array = []
-	_disc(bp, cam_ap * 1.16, 0.016, 44, Vector3(0, 0, cam_z - 0.012), Vector3.FORWARD,
-		joint, 0.002)
+	_disc(bp, cam_ap * 1.32, 0.048, 48, Vector3(0, 0, cam_face - 0.018), Vector3.FORWARD,
+		joint, 0.004)
 	_ring(bp, cam_ap * 1.02, cam_ap * 1.20, 0.016, 44, Vector3(0, 0, cam_face + 0.004),
 		Vector3.FORWARD, steel_d, 0.003)
 	# brow hood over the optic
 	_p(bp, MK.plate(0.330, 0.030, 0.056, 0.008), steel_d,
 		Vector3(0, cam_ap + 0.036, cam_face + 0.012))
-	_p(bp, MK.plate(0.230, 0.008, 0.010, 0.002), emis,
+	_p(bp, MK.plate(0.230, 0.010, 0.012, 0.002), steel,
 		Vector3(0, cam_ap + 0.018, cam_face + 0.040))
 	for sx in [1, -1]:
 		_p(bp, SK.beam(Vector3(float(sx) * 0.155, cam_ap + 0.036, cam_face + 0.006),
@@ -965,20 +1021,52 @@ func _build_optic() -> void:
 			Vector3(0, 0, rad_to_deg(a) - 90.0))
 		_p(sp, MK.prism(6, 0.006, 0.005, 0.012, 0.0), emis,
 			Vector3(cos(a) * cam_ap * 1.06, sin(a) * cam_ap * 1.06, cam_shell_z - 0.010))
-	# thin glass shell (fixed)
-	_p(sp, MK.dome(cam_ap * 0.985, 0.010, 44, 12, true), AM.optic_glass(),
-		Vector3(0, 0, cam_shell_z - 0.004), Vector3(90, 0, 0))
+	# 8 physical angled 3D mechanical aperture shutter blades inside the anodized sun-hood barrel!
+	for ir_i in 8:
+		var ia := TAU * float(ir_i) / 8.0
+		_p(sp, MK.plate(0.068, 0.036, 0.007, 0.0015), steel_d,
+			Vector3(cos(ia) * cam_ap * 0.80, sin(ia) * cam_ap * 0.80, cam_shell_z - 0.018),
+			Vector3(10.0, 0.0, rad_to_deg(ia) - 62.0))
+	# Armored upper & lower sloped ballistic CITV eyelids + curved anti-spall protective brush-guard bars (eliminates bare black bowling ball!)
+	_p(sp, MK.plate(cam_ap * 1.92, 0.052, 0.042, 0.006), hull,
+		Vector3(0, cam_ap * 0.80, cam_shell_z + 0.004), Vector3(24, 0, 0))
+	_p(sp, MK.plate(cam_ap * 1.84, 0.042, 0.036, 0.005), steel_d,
+		Vector3(0, -cam_ap * 0.82, cam_shell_z + 0.002), Vector3(-22, 0, 0))
+	for gb_y: float in [cam_ap * 0.56, -cam_ap * 0.56]:
+		for gb_s: float in [-1.0, 1.0]:
+			_p(sp, MK.plate(0.028, 0.026, 0.022, 0.004), steel_d, Vector3(gb_s * cam_ap * 1.05, gb_y, cam_shell_z - 0.002))
+			_disc(sp, 0.007, 0.012, 6, Vector3(gb_s * cam_ap * 1.05, gb_y, cam_shell_z + 0.010), Vector3.FORWARD, steel, 0.001)
+		_p(sp, SK.beam(Vector3(-cam_ap * 1.04, gb_y, cam_shell_z + 0.004),
+			Vector3(-cam_ap * 0.44, gb_y, cam_shell_z + 0.028),
+			0.011, 0.011, 0.011, 0.011, 0.30, Vector3.UP, 0.002), steel)
+		_p(sp, SK.beam(Vector3(-cam_ap * 0.44, gb_y, cam_shell_z + 0.028),
+			Vector3(cam_ap * 0.44, gb_y, cam_shell_z + 0.028),
+			0.011, 0.011, 0.011, 0.011, 0.30, Vector3.UP, 0.002), steel)
+		_p(sp, SK.beam(Vector3(cam_ap * 0.44, gb_y, cam_shell_z + 0.028),
+			Vector3(cam_ap * 1.04, gb_y, cam_shell_z + 0.004),
+			0.011, 0.011, 0.011, 0.011, 0.30, Vector3.UP, 0.002), steel)
 	_bake(shell, sp)
 
-	# The gimbal keeps the iris tracking with the rotating inner ball.
+	# Deeply Recessed Multi-Element Armored CITV Electro-Optical Turret (100% eliminates the glossy black bowling ball!)
 	var ep: Array = []
-	_p(ep, MK.sphere(cam_r * 0.98, 32, 22, true), joint)
+	_p(ep, MK.sphere(cam_r * 0.88, 36, 26, true), joint)
+	_ring(ep, cam_r * 0.64, cam_r * 0.94, 0.056, 44, Vector3(0, 0, cam_r * 0.46), Vector3.FORWARD, steel_d, 0.006)
+	_ring(ep, cam_r * 0.56, cam_r * 0.72, 0.038, 44, Vector3(0, 0, cam_r * 0.62), Vector3.FORWARD, orange_d, 0.004)
+	_ring(ep, cam_r * 0.50, cam_r * 0.60, 0.024, 40, Vector3(0, 0, cam_r * 0.72), Vector3.FORWARD, steel, 0.003)
 	_eye_lens = MaxwellEye.duplicate() as ShaderMaterial
-	_p(ep, MK.dome(cam_r * 0.72, cam_r * 0.30, 44, 12, true),
-		_eye_lens, Vector3(0, 0, cam_r * 0.74), Vector3(90, 0, 0))
-	# machined gimbal band across the ball
-	_p(ep, MK.arc_shell(cam_r * 1.004, 0.004, 1.36, 1.52, 0.0, TAU, 3, 30, false, false),
-		steel_d, Vector3.ZERO, Vector3(0, 0, 0))
+	_eye_lens.set_shader_parameter("intensity", 2.35)
+	_eye_lens.set_shader_parameter("alert", 0.32)
+	_p(ep, MK.dome(cam_r * 0.54, cam_r * 0.08, 44, 12, true),
+		_eye_lens, Vector3(0, 0, cam_r * 0.66), Vector3(90, 0, 0))
+	var arc_glass := StandardMaterial3D.new()
+	arc_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	arc_glass.albedo_color = Color(0.03, 0.05, 0.08, 0.16)
+	arc_glass.metallic = 0.15
+	arc_glass.roughness = 0.03
+	arc_glass.clearcoat_enabled = true
+	arc_glass.clearcoat = 0.98
+	_p(ep, MK.dome(cam_r * 0.60, cam_r * 0.14, 44, 12, true),
+		arc_glass, Vector3(0, 0, cam_r * 0.72), Vector3(90, 0, 0))
 	_bake(eye, ep)
 
 
@@ -1006,15 +1094,24 @@ func _build_arm() -> void:
 	_p(sp, MK.plate(0.050, 0.040, 0.020, 0.004), joint,
 		Vector3(-0.070, 0.0, 0.030), Vector3(0, 0, -90))
 	_bake(sh, sp)
-	# --- upper link
+	# --- upper link (reinforced heavy box-truss + twin hydraulic elevation cylinders + armored HV conduit!)
 	var up: Array = []
-	_p(up, SK.beam(Vector3(0, -0.072, 0), Vector3(0, -L1 + 0.072, 0),
-		0.098, 0.104, 0.080, 0.086, 0.30, Vector3.FORWARD, 0.014), hull)
+	_p(up, SK.beam(Vector3(0, -0.058, 0), Vector3(0, -L1 + 0.058, 0),
+		0.128, 0.136, 0.104, 0.112, 0.28, Vector3.FORWARD, 0.016), hull)
+	for cyl_s: float in [-1.0, 1.0]:
+		var cx := cyl_s * 0.068
+		_p(up, SK.beam(Vector3(cx, -0.035, 0.058), Vector3(cx, -L1 * 0.58, 0.072),
+			0.032, 0.032, 0.030, 0.030, 0.32, Vector3.FORWARD, 0.004), steel_d)
+		_p(up, SK.beam(Vector3(cx, -L1 * 0.54, 0.070), Vector3(cx, -L1 + 0.055, 0.052),
+			0.018, 0.018, 0.018, 0.018, 0.32, Vector3.FORWARD, 0.002), steel)
+		# Heavy ribbed HV power cable conduit along rear of truss
+		_p(up, SK.beam(Vector3(cyl_s * 0.044, -0.030, -0.068), Vector3(cyl_s * 0.040, -L1 + 0.040, -0.062),
+			0.026, 0.026, 0.024, 0.024, 0.36, Vector3.FORWARD, 0.004), joint)
 	_p(up, SK.beam(Vector3(0, -0.090, 0), Vector3(0, -L1 + 0.090, 0),
 		0.058, 0.030, 0.052, 0.026, 0.30, Vector3.FORWARD, 0.004), steel_d)
 	_p(up, MK.plate(0.062, L1 * 0.50, 0.020, 0.005), orange_d,
 		Vector3(0, -L1 * 0.48, 0.056))
-	_p(up, MK.plate(0.014, L1 * 0.40, 0.008, 0.002), emis,
+	_p(up, MK.plate(0.016, L1 * 0.40, 0.008, 0.002), steel,
 		Vector3(0, -L1 * 0.48, 0.069))
 	for sx in [1, -1]:
 		_p(up, SK.beam(Vector3(float(sx) * 0.052, -0.115, -0.010),
@@ -1037,13 +1134,19 @@ func _build_arm() -> void:
 		_p(ep, MK.prism(6, 0.008, 0.007, 0.008, 0.0), emis,
 			Vector3(cos(a) * 0.045, sin(a) * 0.045, 0.056))
 	_bake(elb, ep)
-	# --- forearm
+	# --- forearm (beefed-up HV buss-arm + top hydraulic piston + ceramic standoff rings)
 	var fp: Array = []
-	_p(fp, SK.beam(Vector3(0, -0.062, 0), Vector3(0, -L2 + 0.062, 0),
-		0.084, 0.088, 0.062, 0.066, 0.30, Vector3.FORWARD, 0.012), hull)
+	_p(fp, SK.beam(Vector3(0, -0.050, 0), Vector3(0, -L2 + 0.050, 0),
+		0.108, 0.116, 0.084, 0.092, 0.28, Vector3.FORWARD, 0.014), hull)
+	_p(fp, SK.beam(Vector3(0, -0.045, -0.064), Vector3(0, -L2 * 0.58, -0.072),
+		0.034, 0.034, 0.032, 0.032, 0.32, Vector3.FORWARD, 0.004), steel_d)
+	_p(fp, SK.beam(Vector3(0, -L2 * 0.52, -0.070), Vector3(0, -L2 + 0.045, -0.054),
+		0.019, 0.019, 0.019, 0.019, 0.32, Vector3.FORWARD, 0.002), steel)
+	for ins_i in 3:
+		_ring(fp, 0.046, 0.066, 0.014, 18, Vector3(0, -0.10 - float(ins_i) * 0.085, 0), Vector3.UP, orange, 0.003)
 	_p(fp, MK.plate(0.050, L2 * 0.48, 0.018, 0.004), orange_d,
 		Vector3(0, -L2 * 0.50, 0.050))
-	_p(fp, MK.plate(0.012, L2 * 0.38, 0.008, 0.002), emis,
+	_p(fp, MK.plate(0.014, L2 * 0.38, 0.008, 0.002), steel,
 		Vector3(0, -L2 * 0.50, 0.062))
 	_p(fp, SK.beam(Vector3(-0.040, -0.080, -0.012), Vector3(-0.034, -L2 + 0.080, -0.012),
 		0.018, 0.018, 0.015, 0.015, 0.30, Vector3.FORWARD, 0.002), steel)
@@ -1067,27 +1170,40 @@ func _build_arm() -> void:
 ## Mechanical head and its four jaws, without the blade effect.
 static func emitter_parts(length: float) -> Array:
 	var tp: Array = []
-	# black emitter hilt: machined black body, steel collars, no red shell
-	_p(tp, SK.beam(Vector3(0, 0, 0), Vector3(0, -length, 0),
-		0.098, 0.100, 0.070, 0.072, 0.32, Vector3.FORWARD, 0.006), AM.hull_soft())
-	for i in 3:
-		_ring(tp, 0.040, 0.060, 0.012, 22,
-			Vector3(0, -0.026 - float(i) * 0.030, 0), Vector3.UP, AM.steel_dark(), 0.002)
-		_ring(tp, 0.034, 0.044, 0.005, 22,
-			Vector3(0, -0.026 - float(i) * 0.030, 0), Vector3.UP, AM.steel(), 0.001)
-	_p(tp, SK.beam(Vector3(0, -length + 0.012, 0), Vector3(0, -length - 0.052, 0),
-		0.058, 0.058, 0.042, 0.042, 0.30, Vector3.FORWARD, 0.004), AM.steel_dark())
-	for i in 4:
-		var a := TAU * float(i) / 4.0 + 0.785
-		_p(tp, SK.beam(Vector3(cos(a) * 0.040, -length - 0.030, sin(a) * 0.040),
-			Vector3(cos(a) * 0.062, -length - 0.082, sin(a) * 0.062),
-			0.018, 0.016, 0.010, 0.010, 0.30, Vector3.FORWARD, 0.002), AM.steel())
-		_p(tp, MK.sphere(0.012, 10, 8, true), AM.steel_dark(),
-			Vector3(cos(a) * 0.062, -length - 0.084, sin(a) * 0.062))
-	# emitter mouth (black; the arc blade itself is the only light here)
-	_disc(tp, 0.042, 0.016, 24, Vector3(0, -length - 0.010, 0), Vector3.DOWN, AM.joint(), 0.002)
-	_ring(tp, 0.042, 0.052, 0.010, 24, Vector3(0, -length - 0.020, 0), Vector3.DOWN,
-		AM.steel(), 0.001)
+	var ceramic := AM.orange_panel()
+	var copper := AM.orange_deep()
+	var steel := AM.steel()
+	var steel_d := AM.steel_dark()
+	# Heavy HV Tesla induction breech + 5 wound copper electromagnetic accelerator coils + 4-skirt HV ceramic insulator stack
+	_p(tp, SK.beam(Vector3(0, 0.01, 0), Vector3(0, -length - 0.08, 0),
+		0.118, 0.122, 0.092, 0.096, 0.28, Vector3.FORWARD, 0.010), steel_d)
+	for c_i in 5:
+		var cy := -0.022 - float(c_i) * 0.032
+		_ring(tp, 0.048, 0.072, 0.016, 28, Vector3(0, cy, 0), Vector3.UP, copper, 0.003)
+		_ring(tp, 0.044, 0.056, 0.008, 28, Vector3(0, cy - 0.014, 0), Vector3.UP, steel, 0.002)
+	# Central HV ceramic ribbed insulator core + 4 bell skirts
+	_disc(tp, 0.046, 0.18, 24, Vector3(0, -length - 0.15, 0), Vector3.UP, steel_d, 0.004)
+	for sk_i in 4:
+		var sky := -length - 0.075 - float(sk_i) * 0.038
+		_disc(tp, 0.068 - float(sk_i) * 0.005, 0.016, 28, Vector3(0, sky, 0), Vector3.UP, ceramic, 0.005)
+		_ring(tp, 0.036, 0.050, 0.010, 24, Vector3(0, sky - 0.016, 0), Vector3.UP, copper, 0.002)
+	# Industrial Twin-Rail High-Voltage Tungsten Arc-Cutter Blade Forks + Ceramic Standoff Bridges + Braided HV Busbars!
+	_p(tp, MK.plate(0.185, 0.042, 0.086, 0.008), steel_d, Vector3(0, -length - 0.22, 0), Vector3(90, 0, 0))
+	for sx: float in [-1.0, 1.0]:
+		var r_base := Vector3(sx * 0.072, -length - 0.20, 0.0)
+		var r_mid := Vector3(sx * 0.064, -length - 0.52, 0.0)
+		var r_tip := Vector3(sx * 0.028, -length - 0.86, 0.0)
+		_p(tp, SK.beam(r_base, r_mid, 0.026, 0.052, 0.020, 0.042, 0.24, Vector3.FORWARD, 0.004), steel_d)
+		_p(tp, SK.beam(r_mid, r_tip, 0.018, 0.040, 0.007, 0.018, 0.22, Vector3.FORWARD, 0.003), steel)
+		_disc(tp, 0.020, 0.026, 16, r_mid, Vector3.UP, copper, 0.003)
+		# Braided HV power conduit loop feeding emitter breech
+		_p(tp, SK.beam(Vector3(sx * 0.082, 0.02, -0.036), Vector3(sx * 0.088, -length - 0.16, -0.022),
+			0.018, 0.018, 0.018, 0.018, 0.35, Vector3.FORWARD, 0.002), AM.joint())
+	# Crossbar ceramic insulator bridge & central copper plasma strike anode rod
+	_p(tp, MK.plate(0.108, 0.024, 0.026, 0.004), ceramic, Vector3(0, -length - 0.42, 0))
+	_disc(tp, 0.014, 0.32, 18, Vector3(0, -length - 0.36, 0), Vector3.UP, copper, 0.003)
+	_disc(tp, 0.008, 0.012, 14, Vector3(0, -length - 0.525, 0), Vector3.UP,
+		AM.emissive(Color(0.22, 0.78, 0.92), 0.45), 0.002)
 	return tp
 
 
@@ -1109,18 +1225,32 @@ func _build_blade_fx() -> void:
 func _build_lights() -> void:
 	eye_light = OmniLight3D.new()
 	eye_light.light_color = Color(1.0, 0.16, 0.035)
-	eye_light.light_energy = 0.10
-	eye_light.omni_range = 0.55
+	eye_light.light_energy = 0.0
+	eye_light.omni_range = 0.25
 	eye_light.shadow_enabled = false
 	eye_light.position = Vector3(0, 0, cam_z - 0.010)
 	J["eye_aim"].add_child(eye_light)
 	var under := OmniLight3D.new()
 	under.light_color = Color(1.0, 0.22, 0.04)
-	under.light_energy = 1.1
-	under.omni_range = 1.6
+	under.light_energy = 0.0
+	under.omni_range = 0.8
 	under.shadow_enabled = false
 	under.position = Vector3(0, -0.22, 0.14)
 	J["body"].add_child(under)
+
+
+func set_blade_on(v: float) -> void:
+	var on := clampf(v, 0.0, 1.0)
+	if blade_light:
+		blade_light.light_energy = 0.9 * on
+	if blade_fx:
+		blade_fx.visible = on > 0.02
+	if _arc_sword_fx == null and not _arc_sword_fx_probed:
+		_arc_sword_fx_probed = true
+		_arc_sword_fx = get_node_or_null("root/body/sh/elb/wr/tool/blade_fx/ArcSwordFX")
+	if _arc_sword_fx != null and is_instance_valid(_arc_sword_fx):
+		_arc_sword_fx.visible = on > 0.02
+		_arc_sword_fx.external_intensity = on
 
 
 # ================================================================== hit parts

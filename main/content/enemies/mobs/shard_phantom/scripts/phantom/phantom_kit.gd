@@ -180,13 +180,56 @@ static func extrude_poly(pts: PackedVector2Array, thickness: float, bevel := 0.0
 
 # --------------------------------------------------------------- module meshes
 
-static func module_plate(w: float, h: float, t: float, top_taper := 1.0,
-		bottom_taper := 1.0, chamfer := 0.14) -> ArrayMesh:
-	return extrude_poly(plate_poly(w, h, top_taper, bottom_taper, chamfer), t, t * 0.28)
+## Precision CNC Flat-Faced Chamfered Stealth Metamaterial Armor Plates (v3):
+## Uniform 10-14mm plate thickness, flat smooth ballistic outer face, crisp 3mm 45-deg CNC perimeter chamfer,
+## and zero crumpled pyramid/rock facets!
+static func stealth_armor_plate(pts: PackedVector2Array, thickness: float) -> ArrayMesh:
+	return extrude_poly(pts, thickness, clampf(thickness * 0.34, 0.0025, 0.0075))
+
+
+static func angular_stealth_hex(w: float, h: float, top_tap := 0.52, bot_tap := 0.34, _waist := 0.62) -> PackedVector2Array:
+	# Swept F-117 / Armored Core Stealth Chevron Shield Scale (sharp raked lower tip, flared mid-wings, angled dorsal crown — ZERO rectangular bricks!)
+	var hw := w * 0.5
+	var hh := h * 0.5
+	return PackedVector2Array([
+		Vector2(0.0, -hh * 1.06),
+		Vector2(hw * maxf(bot_tap, 0.46), -hh * 0.72),
+		Vector2(hw * 1.04, -hh * 0.08),
+		Vector2(hw * clampf(top_tap, 0.38, 0.76), hh * 0.78),
+		Vector2(0.0, hh * 1.02),
+		Vector2(-hw * clampf(top_tap, 0.38, 0.76), hh * 0.78),
+		Vector2(-hw * 1.04, -hh * 0.08),
+		Vector2(-hw * maxf(bot_tap, 0.46), -hh * 0.72),
+	])
+
+
+static func angular_stealth_vane(w: float, h: float) -> PackedVector2Array:
+	# Razor-raked supersonic stealth diamond blade fin
+	var hw := w * 0.5
+	var hh := h * 0.5
+	return PackedVector2Array([
+		Vector2(0.0, -hh * 1.08),
+		Vector2(hw * 0.56, -hh * 0.56),
+		Vector2(hw * 1.05, hh * 0.06),
+		Vector2(hw * 0.62, hh * 0.78),
+		Vector2(0.0, hh * 1.04),
+		Vector2(-hw * 0.62, hh * 0.78),
+		Vector2(-hw * 1.05, hh * 0.06),
+		Vector2(-hw * 0.56, -hh * 0.56),
+	])
+
+
+static func module_plate(w: float, h: float, t: float, top_taper := 0.54,
+		bottom_taper := 0.38, _chamfer := 0.22) -> ArrayMesh:
+	var base := stealth_armor_plate(angular_stealth_hex(w, h, top_taper * 0.72, bottom_taper * 0.62, 0.64), t * 0.48)
+	var ridge := stealth_armor_plate(angular_stealth_vane(w * 0.46, h * 0.68), t * 0.64)
+	return MK.merge([base, ridge])
 
 
 static func module_shard(w: float, h: float, t: float) -> ArrayMesh:
-	return extrude_poly(shard_poly(w, h), t, t * 0.30)
+	var blade := stealth_armor_plate(angular_stealth_vane(w * 1.04, h * 1.06), t * 0.46)
+	var spine := stealth_armor_plate(angular_stealth_vane(w * 0.42, h * 0.74), t * 0.64)
+	return MK.merge([blade, spine])
 
 
 ## Star blade with a thicker hub (two stacked extrusions merged).

@@ -63,8 +63,8 @@ var overlay_panel: PanelContainer
 var P := {
 	# body
 	"height": 1.60, "hover_height": 0.20, "shoulder_width": 0.52,
-	"limb_girth": 1.0, "head_size": 1.08, "module_count": 90,
-	"module_size": 0.10, "module_gap": 0.018, "frame_visibility": 0.70,
+	"limb_girth": 1.0, "head_size": 0.86, "module_count": 90,
+	"module_size": 0.10, "module_gap": 0.024, "frame_visibility": 0.70,
 	# idle / walk
 	"hover_bob": 0.011, "module_breath": 0.0030, "idle_head_turn": 1.0,
 	"walk_stride": 1.0, "walk_speed": 1.20, "walk_lean": 0.0,
@@ -937,16 +937,16 @@ func _base_pose() -> Dictionary:
 		"chest_pitch": -0.8, "chest_yaw": 0.0, "chest_roll": 0.0,
 		"neck_pitch": 1.0, "neck_yaw": 0.0,
 		"head_pitch": 0.0, "head_yaw": 0.0, "head_roll": 0.0,
-		"shoulder_L_pitch": 31.4, "shoulder_L_yaw": 13.4, "shoulder_L_roll": 13.2,
-		"elbow_L_pitch": 22.8, "elbow_L_roll": -91.6,
-		"wrist_L_pitch": 4.0, "wrist_L_yaw": 174.0, "wrist_L_roll": 0.0, "finger_L_curl": 30.0,
-		"shoulder_R_pitch": 31.4, "shoulder_R_yaw": -13.4, "shoulder_R_roll": -13.2,
-		"elbow_R_pitch": 22.8, "elbow_R_roll": 91.6,
-		"wrist_R_pitch": 4.0, "wrist_R_yaw": -174.0, "wrist_R_roll": 0.0, "finger_R_curl": 30.0,
-		"hip_L_pitch": -2.0, "hip_L_yaw": 3.0, "hip_L_roll": 4.5,
-		"knee_L_pitch": 8.0, "ankle_L_pitch": -4.0, "toe_L_pitch": 6.0,
-		"hip_R_pitch": -2.0, "hip_R_yaw": -3.0, "hip_R_roll": -4.5,
-		"knee_R_pitch": 8.0, "ankle_R_pitch": -4.0, "toe_R_pitch": 6.0,
+		"shoulder_L_pitch": 12.0, "shoulder_L_yaw": 10.0, "shoulder_L_roll": 24.0,
+		"elbow_L_pitch": 38.0, "elbow_L_roll": -24.0,
+		"wrist_L_pitch": -8.0, "wrist_L_yaw": 78.0, "wrist_L_roll": -12.0, "finger_L_curl": 22.0,
+		"shoulder_R_pitch": 12.0, "shoulder_R_yaw": -10.0, "shoulder_R_roll": -24.0,
+		"elbow_R_pitch": 38.0, "elbow_R_roll": 24.0,
+		"wrist_R_pitch": -8.0, "wrist_R_yaw": -78.0, "wrist_R_roll": 12.0, "finger_R_curl": 22.0,
+		"hip_L_pitch": -6.0, "hip_L_yaw": 5.0, "hip_L_roll": 6.5,
+		"knee_L_pitch": 14.0, "ankle_L_pitch": 12.0, "toe_L_pitch": 14.0,
+		"hip_R_pitch": -2.0, "hip_R_yaw": -5.0, "hip_R_roll": -6.5,
+		"knee_R_pitch": 10.0, "ankle_R_pitch": 14.0, "toe_R_pitch": 14.0,
 	}
 
 
